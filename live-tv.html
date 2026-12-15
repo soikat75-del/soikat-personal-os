@@ -2971,24 +2971,26 @@ const LIVE_SPORTS_SITES = [
 
 <style id="channel-card-redesign">
 /* ===== Channel cards: dark card, pink border, round logo, heart ===== */
-#channels.channels,#liveSports.channels{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
-.channels .channel-card{flex-direction:column;justify-content:center;align-items:center;gap:14px;min-height:0;padding:24px 10px 16px;background:#121212;border:2px solid #ec4a8b;border-radius:20px;text-align:center;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+#channels.channels,#liveSports.channels{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.channels .channel-card{flex-direction:column;justify-content:center;align-items:center;gap:10px;min-height:0;padding:18px 8px 12px;background:#121212;border:2px solid #ec4a8b;border-radius:16px;text-align:center;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
 .channels .channel-card:hover{transform:translateY(-2px);background:#151515;border-color:#c58bff;box-shadow:0 0 22px rgba(180,90,255,.38)}
 .channels .channel-card.currently-playing{background:#1a1426;border-color:#c58bff;box-shadow:0 0 0 1px rgba(197,139,255,.45) inset,0 0 26px rgba(180,90,255,.45)}
-.channels .channel-logo{width:68%;max-width:116px;height:auto;aspect-ratio:1/1;flex:none;border-radius:50%;background:#fff;border:0;padding:6%;box-sizing:border-box;display:grid;place-items:center;overflow:hidden}
+.channels .channel-logo{width:68%;max-width:84px;height:auto;aspect-ratio:1/1;flex:none;border-radius:50%;background:#fff;border:0;padding:6%;box-sizing:border-box;display:grid;place-items:center;overflow:hidden}
 .channels .channel-logo img{width:100%;height:100%;object-fit:contain}
-.channels .channel-logo span{color:#111;font-size:34px;font-weight:800}
-.channels .channel-name{flex:none;width:100%;text-align:center;font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.channels .channel-logo span{color:#111;font-size:26px;font-weight:800}
+.channels .channel-name{flex:none;width:100%;text-align:center;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .channels .playing-label{display:block;margin-top:6px}
-.channels .channel-favorite{position:absolute;top:8px;right:9px;width:28px;height:28px;flex:none;border:0;border-radius:50%;background:transparent;color:#9a9a9a;font-size:22px;line-height:1}
+.channels .channel-favorite{position:absolute;top:6px;right:7px;width:24px;height:24px;flex:none;border:0;border-radius:50%;background:transparent;color:#9a9a9a;font-size:18px;line-height:1}
 .channels .channel-favorite:hover{border:0;background:transparent;color:#ff7aa5}
 .channels .channel-favorite.is-favorite{border:0;background:transparent;color:#ff3d7f}
 .channels .channel-open{display:none}
 .channels .channel-open.channel-dead{display:block;position:absolute;top:12px;left:12px;font-size:9px;letter-spacing:.1em}
 @media(max-width:700px){
-  #channels.channels,#liveSports.channels{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .channels .channel-card{padding:20px 8px 14px;border-radius:16px}
-  .channels .channel-name{font-size:13px}
+  #channels.channels,#liveSports.channels{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .channels .channel-card{padding:16px 6px 12px;gap:8px;border-radius:16px}
+  .channels .channel-logo{width:78%;max-width:none}
+  .channels .channel-name{font-size:12px;line-height:1.25;white-space:normal;overflow:visible;text-overflow:clip}
+  .channels .channel-favorite{top:5px;right:6px;width:22px;height:22px;font-size:17px}
 }
 .player-message .support-note{margin-top:6px;color:#a9c0e4;font-size:12px;font-weight:700;text-align:center;padding:0 12px}
 .player-message .wa-icon{width:15px;height:15px;vertical-align:-3px;margin-left:3px}
