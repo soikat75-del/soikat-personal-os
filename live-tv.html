@@ -1179,7 +1179,7 @@ if ('serviceWorker' in navigator) {
 <div id="sleepTimerPopup" class="sleep-timer-popup" role="dialog" aria-modal="true" aria-labelledby="sleepTimerTitle" hidden>
   <div class="sleep-timer-card">
     <div class="sleep-timer-heading"><span class="sleep-timer-heading-icon">◷</span><strong id="sleepTimerTitle">Sleep Timer</strong><button type="button" id="sleepTimerClose" class="sleep-timer-close" aria-label="Close">×</button></div>
-    <div class="sleep-timer-display"><input id="sleepTimerMinutes" type="number" min="1" max="240" step="1" value="30" inputmode="numeric" aria-label="Minutes"><span>MINUTES</span></div>
+    <div class="sleep-timer-display"><button type="button" class="sleep-step" data-step="-1" aria-label="Decrease minutes">−</button><input id="sleepTimerMinutes" type="number" min="1" max="240" step="1" value="30" inputmode="numeric" aria-label="Minutes"><button type="button" class="sleep-step" data-step="1" aria-label="Increase minutes">+</button><span>MINUTES</span></div>
     <div class="sleep-timer-hint">Playback will stop when the timer ends.</div>
     <div class="sleep-timer-actions"><button type="button" id="sleepTimerCancel" class="sleep-timer-secondary">Cancel</button><button type="button" id="sleepTimerStart" class="sleep-timer-primary">Start Timer</button></div>
     <button type="button" id="sleepTimerStop" class="sleep-timer-stop" hidden>Turn Off Timer</button>
@@ -2994,7 +2994,26 @@ const LIVE_SPORTS_SITES = [
 .player-message .wa-icon{width:15px;height:15px;vertical-align:-3px;margin-left:3px}
 .player-message .support-note a{pointer-events:auto;color:#8fbcff;text-decoration:none;cursor:pointer}
 .player-message .support-note a:hover{text-decoration:underline}
+.sleep-timer-display{flex-wrap:wrap}
+.sleep-timer-display input{width:96px;-moz-appearance:textfield;appearance:textfield}
+.sleep-timer-display input::-webkit-outer-spin-button,.sleep-timer-display input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sleep-timer-display .sleep-step{width:52px;height:64px;flex:0 0 52px;border:1px solid #31547e;border-radius:10px;background:#0b1b2e;color:#ffe08a;font:700 28px/1 Arial,Helvetica,sans-serif;cursor:pointer;padding:0;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sleep-timer-display .sleep-step:hover{border-color:#e8bd4a;background:#102845}
+.sleep-timer-display .sleep-step:active{transform:scale(.96)}
+.sleep-timer-display>span{flex:0 0 100%;text-align:center;margin-top:4px}
 </style>
+<script>(function(){
+  const inp=document.getElementById("sleepTimerMinutes");if(!inp)return;
+  function bump(d){let v=parseInt(inp.value,10);if(isNaN(v))v=30;inp.value=String(Math.min(240,Math.max(1,v+d)));inp.setCustomValidity("")}
+  document.querySelectorAll("#sleepTimerPopup .sleep-step").forEach(b=>{
+    const d=Number(b.dataset.step);let t=null,r=null;
+    const stop=()=>{clearTimeout(t);clearInterval(r);t=r=null};
+    b.addEventListener("pointerdown",e=>{e.preventDefault();bump(d);t=setTimeout(()=>{r=setInterval(()=>bump(d),90)},420)});
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,stop));
+    b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();bump(d)}});
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+  });
+})();</script>
 </body>
 </html>
 
