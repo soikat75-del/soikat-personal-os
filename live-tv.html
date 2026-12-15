@@ -651,40 +651,20 @@ footer{
   .session-reminder{top:62px}
 }
 
-/* ===== LIVE SPORTS SECTION ===== */
-.sports-section{width:min(1180px,calc(100% - 32px));margin:6px auto 34px;scroll-margin-top:70px}
-.sports-section[hidden]{display:none}
-.sports-title{font-size:13px;font-weight:700;letter-spacing:.16em;color:#a9bad4;margin:0 0 14px}
-.sports-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.sport-card{min-width:0;height:76px;border:1px solid #1c3555;border-radius:12px;background:#071321;color:#dfe9fa;text-decoration:none;padding:12px 14px;display:flex;align-items:center;gap:12px;transition:border-color .18s ease,background .18s ease,transform .18s ease}
-.sport-card:hover{border-color:#315f94;background:#091827;transform:translateY(-1px)}
-.sport-icon{width:46px;height:46px;flex:0 0 46px;border-radius:9px;border:1px solid #213e61;background:#030914;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:20px}
-.sport-icon img{width:70%;height:70%;object-fit:contain}
-.sport-info{min-width:0;flex:1}
-.sport-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sport-sub{margin-top:5px;color:#6681a7;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sport-arrow{color:#6f88ac;font-size:15px;flex:0 0 auto}
-@media(max-width:700px){
-  .sports-section{width:calc(100% - 20px)}
-  .sports-grid{grid-template-columns:1fr 1fr;gap:9px}
-  .sport-card{height:68px;padding:9px;gap:9px}
-  .sport-icon{width:40px;height:40px;flex-basis:40px}
-  .sport-name{font-size:11px}
-  .sport-sub{font-size:9px}
-  .sport-arrow{display:none}
-}
-
 /* ===== LIVE SPORTS VIEWER (in-page) ===== */
 #sportsViewer{position:fixed;inset:0;z-index:200;background:#030914;display:none;flex-direction:column}
 #sportsViewer.open{display:flex}
-.sv-bar{height:52px;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 12px;padding-top:env(safe-area-inset-top,0px);border-bottom:1px solid rgba(105,140,180,.25);background:#071321}
-.sv-btn{height:34px;border:1px solid #29476e;border-radius:9px;background:#0b1b2e;color:#dfeaff;font-size:12px;padding:0 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.sv-bar{position:relative;top:auto;height:auto;min-height:58px;flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:env(safe-area-inset-top,0px) 16px 0;border-bottom:1px solid rgba(105,140,180,.25);background:#071321;backdrop-filter:none;-webkit-backdrop-filter:none}
+.sv-slot{justify-self:end;display:flex;align-items:center;min-width:0}
+@media(max-width:700px){.sv-bar{padding-left:10px;padding-right:10px;grid-template-columns:auto 1fr auto}.sv-title{justify-content:center}}
+.sv-btn{height:34px;border:1px solid #29476e;border-radius:9px;background:#0b1b2e;color:#dfeaff;font-size:12px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap;justify-self:start}
 .sv-btn:hover{border-color:#5e8fff}
-.sv-title{flex:1;min-width:0;font-size:13px;font-weight:700;letter-spacing:.06em;color:#cfe0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.sv-title{display:flex;align-items:center;gap:8px;white-space:nowrap;text-align:center;min-width:0}
+.sv-by{color:#7f95b6;font-size:11px;letter-spacing:.04em}
+.sv-logo{display:inline-block;font-size:14px}
+@media(max-width:700px){.sv-by{font-size:9px}.sv-logo{font-size:11px;letter-spacing:.1em}.sv-title{gap:5px}}
 .sv-body{position:relative;flex:1;min-height:0}
 #sportsFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
-.sv-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:rgba(7,19,33,.94);border:1px solid #29476e;color:#b9c9e3;font-size:12px;padding:9px 12px;border-radius:10px;display:none;align-items:center;gap:10px;z-index:2}
-.sv-hint.show{display:flex}
 </style>
 
 <style>
@@ -1223,16 +1203,15 @@ if ('serviceWorker' in navigator) {
 
 <main>
   <section class="channels-section">
+    <div id="liveSportsBlock" hidden>
+      <div class="section-title">🏆 LIVE SPORTS</div>
+      <div id="liveSports" class="channels" style="margin-bottom:26px"></div>
+    </div>
     <div class="section-title">CHANNELS</div>
     <div id="channels" class="channels"></div>
   </section>
 </main>
 
-<!-- LIVE SPORTS: সাইট যোগ করতে ফাইলের শেষে LIVE_SPORTS_SITES লিস্টে লাইন যোগ করুন -->
-<section class="sports-section" id="liveSportsSection" hidden>
-  <div class="sports-title">🏆 LIVE SPORTS</div>
-  <div id="liveSports" class="sports-grid"></div>
-</section>
 
 <!--
 =========================================================
@@ -1333,16 +1312,10 @@ function renderPublicCategories(){
       const count = CHANNELS.filter(ch => String(ch.category || "").toUpperCase() === name).length;
       return `<button class="category ${active===name?"active":""}" data-category="${escapeAttr(name)}">${escapeHtml(name)}${active===name ? ` (${count})` : ""}</button>`;
     }).join("") +
-    (window.__soikatHasSports ? `<button class="category" data-category="LIVE SPORTS">🏆 LIVE SPORTS</button>` : "") +
     (window.__soikatHasRecordings ? `<button class="category ${active==="MY RECORDINGS"?"active":""}" data-category="MY RECORDINGS">MY RECORDINGS</button>` : "");
   wrap.querySelectorAll(".category").forEach(button => {
     button.addEventListener("click", function(){
       const category = String(this.dataset.category || "ALL").toUpperCase();
-      if(category === "LIVE SPORTS"){
-        const sec=document.getElementById("liveSportsSection");
-        if(sec) sec.scrollIntoView({behavior:"smooth",block:"start"});
-        return;
-      }
       if(category === "MY RECORDINGS"){
         const popup=document.getElementById("recordingsPopup");
         if(popup){popup.hidden=false;const playback=document.getElementById("recordingPlayback");if(playback){playback.pause();playback.removeAttribute("src");playback.load();playback.hidden=true;}const refresh=window.__soikatRefreshRecordings;if(refresh)refresh();}
@@ -2845,22 +2818,22 @@ document.addEventListener("change", function(e){
 
 
 <div id="sportsViewer" role="dialog" aria-modal="true" aria-label="Live Sports">
-  <div class="sv-bar">
+  <div class="sv-bar topbar">
     <button type="button" class="sv-btn" id="svBack">← Back</button>
-    <div class="sv-title" id="svTitle">LIVE SPORTS</div>
-    <a class="sv-btn" id="svNewTab" href="#" target="_blank" rel="noopener noreferrer">↗ নতুন ট্যাব</a>
+    <div class="sv-title"><span class="sv-by">Brought to you by</span> <span class="logo sv-logo">SOIKAT · LIVE TV</span></div>
+    <div class="sv-slot" id="svClockSlot"></div>
   </div>
   <div class="sv-body">
-    <iframe id="sportsFrame" title="Live Sports" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"></iframe>
-    <div class="sv-hint" id="svHint">সাইটটা না খুললে এটা এখানে এমবেড করার অনুমতি দেয় না। <a class="sv-btn" id="svHintLink" href="#" target="_blank" rel="noopener noreferrer">নতুন ট্যাবে খুলুন</a></div>
+    <iframe id="sportsFrame" title="Live Sports" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"></iframe>
   </div>
 </div>
+
 <script id="liveSportsScript">
 // =========================================================
 // LIVE SPORTS — এখানে সাইট যোগ করুন
 // প্রতিটা সাইটের জন্য একটা লাইন:
 //   {name:"সাইটের নাম", url:"https://...", note:"ছোট বর্ণনা (optional)", icon:"⚽"}
-// ক্লিক করলে সাইট এই পেজের ভেতরেই খুলবে। কোনো সাইট এমবেড না হলে লাইনে  embed:false  দিন — তখন নতুন ট্যাবে খুলবে।
+// এগুলো SPORTS ক্যাটাগরিতে চ্যানেলের উপরে দেখাবে। ক্লিক করলে সাইট এই পেজের ভেতরেই খুলবে। কোনো সাইট এমবেড না হলে লাইনে  embed:false  দিন — তখন নতুন ট্যাবে খুলবে (সেক্ষেত্রে ঠিকানা ট্যাবে দেখা যাবে)।
 // icon না দিলে সাইটের favicon দেখাবে।
 // =========================================================
 const LIVE_SPORTS_SITES = [
@@ -2869,60 +2842,79 @@ const LIVE_SPORTS_SITES = [
 ];
 
 (function(){
-  const sec=document.getElementById("liveSportsSection");
+  const block=document.getElementById("liveSportsBlock");
   const grid=document.getElementById("liveSports");
-  if(!sec||!grid) return;
+  if(!block||!grid) return;
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const sites=LIVE_SPORTS_SITES.filter(s=>s&&/^https?:\/\//i.test(s.url||""));
-  if(!sites.length) return;
-  grid.innerHTML=sites.map(s=>{
-    let host=""; try{host=new URL(s.url).hostname}catch(e){}
-    const icon=s.icon
-      ? esc(s.icon)
-      : `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('🏆'))">`;
-    return `<a class="sport-card" data-i="${sites.indexOf(s)}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">
-      <span class="sport-icon">${icon}</span>
-      <span class="sport-info"><div class="sport-name">${esc(s.name||host)}</div><div class="sport-sub">${esc(s.note||host)}</div></span>
-      <span class="sport-arrow">↗</span></a>`;
-  }).join("");
+  function renderSports(){
+    // শুধু SPORTS ক্যাটাগরিতে, চ্যানেলের উপরে দেখাবে
+    const term=(typeof channelSearchTerm==="string"?channelSearchTerm:"").trim().toLowerCase();
+    const list=sites.filter(s=>!term||String(s.name||"").toLowerCase().includes(term));
+    const show=typeof selectedCategory!=="undefined" && String(selectedCategory).toUpperCase()==="SPORTS" && list.length>0;
+    block.hidden=!show;
+    if(!show){grid.innerHTML="";return;}
+    grid.innerHTML=list.map(s=>{
+      let host=""; try{host=new URL(s.url).hostname}catch(e){}
+      const logo=s.icon
+        ? `<span>${esc(s.icon)}</span>`
+        : `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" onerror="this.replaceWith(document.createTextNode('🏆'))">`;
+      return `<div class="channel-card" role="button" tabindex="0" data-i="${sites.indexOf(s)}">
+        <div class="channel-logo">${logo}</div>
+        <div class="channel-name">${esc(s.name||host)}</div>
+        <div class="channel-open">OPEN</div></div>`;
+    }).join("");
+  }
   // ---- in-page viewer ----
   const viewer=document.getElementById("sportsViewer"),frame=document.getElementById("sportsFrame");
-  const hint=document.getElementById("svHint"),hintLink=document.getElementById("svHintLink");
-  const newTab=document.getElementById("svNewTab"),titleEl=document.getElementById("svTitle");
-  let hintTimer=null,viewerOpen=false,pushed=false;
+  let viewerOpen=false,pushed=false;
+  const clockStack=document.querySelector(".topbar:not(.sv-bar) .clock-stack");
+  const slot=document.getElementById("svClockSlot");
+  const clockHome=clockStack?document.createComment("clock-home"):null;
+  if(clockStack&&clockHome)clockStack.parentNode.insertBefore(clockHome,clockStack);
+  function moveClockIn(){if(clockStack&&slot&&clockHome&&clockHome.parentNode)slot.appendChild(clockStack)}
+  function moveClockOut(){if(clockStack&&clockHome&&clockHome.parentNode&&clockStack.parentNode!==clockHome.parentNode)clockHome.parentNode.insertBefore(clockStack,clockHome.nextSibling)}
   function openViewer(site){
     try{const v=document.getElementById("livePlayer");if(v&&!v.paused)v.pause()}catch(e){}
-    titleEl.textContent=String(site.name||"LIVE SPORTS").toUpperCase();
-    newTab.href=hintLink.href=site.url;
-    hint.classList.remove("show");
     frame.src=site.url;
+    moveClockIn();
     viewer.classList.add("open");viewerOpen=true;
     document.body.style.overflow="hidden";
     try{history.pushState({sportsViewer:1},"");pushed=true}catch(e){pushed=false}
-    clearTimeout(hintTimer);hintTimer=setTimeout(()=>{hint.classList.add("show");hintTimer=setTimeout(()=>hint.classList.remove("show"),12000)},4000);
   }
   function closeViewer(fromPop){
     if(!viewerOpen)return;
-    viewerOpen=false;clearTimeout(hintTimer);
-    viewer.classList.remove("open");hint.classList.remove("show");
+    viewerOpen=false;
+    viewer.classList.remove("open");
+    moveClockOut();
     frame.src="about:blank";
     document.body.style.overflow="";
     if(!fromPop&&pushed){try{history.back()}catch(e){}}
     pushed=false;
   }
+  const pm=document.getElementById("playerMessage");
+  if(pm&&window.MutationObserver){
+    new MutationObserver(()=>{if(viewerOpen&&/Sleep timer ended/i.test(pm.textContent||""))closeViewer(false)})
+      .observe(pm,{childList:true,subtree:true,characterData:true});
+  }
   document.getElementById("svBack").addEventListener("click",()=>closeViewer(false));
   window.addEventListener("popstate",()=>closeViewer(true));
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeViewer(false)});
-  grid.addEventListener("click",e=>{
-    const a=e.target.closest(".sport-card");if(!a)return;
-    const site=sites[+a.dataset.i];
-    if(!site||site.embed===false)return; // নতুন ট্যাবে খুলবে
-    if(e.ctrlKey||e.metaKey||e.shiftKey||e.button===1)return;
-    e.preventDefault();openViewer(site);
+  function activate(card){
+    const site=sites[+card.dataset.i];if(!site)return;
+    if(site.embed===false){window.open(site.url,"_blank","noopener,noreferrer");return;}
+    openViewer(site);
+  }
+  grid.addEventListener("click",e=>{const c=e.target.closest(".channel-card");if(c)activate(c)});
+  grid.addEventListener("keydown",e=>{
+    if(e.key!=="Enter"&&e.key!==" ")return;
+    const c=e.target.closest(".channel-card");if(c){e.preventDefault();activate(c)}
   });
-  sec.hidden=false;
-  window.__soikatHasSports=true;
-  if(typeof renderPublicCategories==="function"){try{renderPublicCategories()}catch(e){}}
+  if(typeof renderChannels==="function"){
+    const _rc=renderChannels;
+    window.renderChannels=renderChannels=function(){const r=_rc.apply(this,arguments);try{renderSports()}catch(e){}return r};
+  }
+  try{renderSports()}catch(e){}
 })();
 </script>
 </body>
