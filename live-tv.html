@@ -1065,6 +1065,64 @@ if ('serviceWorker' in navigator) {
 #recordingsList .recording-inline-player[hidden],
 #recordingPlayback[hidden]{display:none!important;visibility:hidden!important;height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important}
 </style>
+
+<style id="requested-timer-and-record-button-position">
+/* Session timer and Sleep timer sit together in the header. */
+.topbar .clock-stack{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-self:end!important;
+  gap:10px!important;
+}
+.topbar .header-controls{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+}
+.topbar #sleepTimerButton{
+  position:static!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  left:auto!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:auto!important;
+  padding:2px!important;
+  border:0!important;
+  background:transparent!important;
+  color:#e9f0ff!important;
+  font-size:14px!important;
+}
+.topbar #sleepTimerButton.timer-active{
+  position:static!important;
+  left:auto!important;
+  background:transparent!important;
+  border:0!important;
+  color:#ffe08a!important;
+}
+.topbar #sleepTimerButton svg{display:block!important;width:17px!important;height:17px!important}
+
+/* Record remains inside the player, moved from the left edge to the right edge. */
+.player-wrap #recordButton{
+  position:absolute!important;
+  left:auto!important;
+  right:10px!important;
+  top:auto!important;
+  bottom:10px!important;
+  z-index:5!important;
+}
+@media(max-width:700px){
+  .topbar .clock-stack{gap:6px!important}
+  .topbar #sleepTimerButton svg{width:16px!important;height:16px!important}
+  .player-wrap #recordButton{left:auto!important;right:6px!important;top:auto!important;bottom:6px!important}
+}
+</style>
+
 </head>
 
 <body>
@@ -1072,7 +1130,10 @@ if ('serviceWorker' in navigator) {
 <header class="topbar">
   <a class="back" id="pageBackLink" href="javascript:history.back()">← Back</a>
   <div class="logo">SOIKAT · LIVE TV</div>
-  <div class="clock-stack"><div class="session-timer timer-stage-0" id="sessionTimer" aria-label="Session timer">00:00:00</div></div>
+  <div class="clock-stack"><div class="session-timer timer-stage-0" id="sessionTimer" aria-label="Session timer">00:00:00</div><div class="header-controls"><button type="button" id="sleepTimerButton" aria-label="Sleep timer" title="Sleep timer" aria-haspopup="dialog" aria-controls="sleepTimerPopup">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+        <span id="sleepTimerLabel">SLEEP</span>
+      </button></div></div>
 </header>
 
 <div class="container" id="tvPlayerContainer">
@@ -1080,10 +1141,6 @@ if ('serviceWorker' in navigator) {
     <div class="player-wrap">
       <video id="livePlayer" controls playsinline autoplay></video>
       <button type="button" id="recordButton" aria-label="Start recording" title="Record this stream"><span class="record-live-dot">●</span> <span id="recordButtonLabel">RECORD</span><span id="recordTimer" aria-live="off">00:00</span></button>
-      <button type="button" id="sleepTimerButton" aria-label="Sleep timer" title="Sleep timer" aria-haspopup="dialog" aria-controls="sleepTimerPopup">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-        <span id="sleepTimerLabel">SLEEP</span>
-      </button>
       <div class="player-message" id="playerMessage">
         <strong>Select a channel to watch</strong>
         <span>Choose any channel below</span>
