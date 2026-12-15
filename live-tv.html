@@ -1631,12 +1631,18 @@ window.addEventListener("pageshow",()=>{
   }catch(e){}
   renderPublicCategories(); renderChannels();
 });
-document.addEventListener("click",event=>{
-  if(!event.target.closest(".channel-card") && currentlyPlayingKey){
-    currentlyPlayingKey="";
-    renderChannels();
-  }
-});
+// "CURRENTLY PLAYING" লেখাটা চ্যানেল চলা পর্যন্ত থাকবে — অন্য জায়গায় ক্লিক করলে মুছবে না।
+// শুধু স্ট্রিম সত্যিই থেমে গেলে (স্লিপ টাইমার শেষ / স্ট্রিম চালু হয়নি) মুছে যাবে।
+(function(){
+  const pm=document.getElementById("playerMessage");
+  if(!pm||!window.MutationObserver) return;
+  new MutationObserver(()=>{
+    if(currentlyPlayingKey && /Sleep timer ended|Stream unavailable|Unable to play/i.test(pm.textContent||"")){
+      currentlyPlayingKey="";
+      renderChannels();
+    }
+  }).observe(pm,{childList:true,subtree:true,characterData:true});
+})();
 loadCentralData();
 
 /* ================= ADMIN PANEL ================= */
@@ -2986,5 +2992,24 @@ const LIVE_SPORTS_SITES = [
     left: 166px !important;
     top: 8px !important;
   }
+}
+</style>
+
+<style id="record-status-left-of-button">
+/* রেকর্ড বাটন এখন প্লেয়ারের নিচে-ডান কোণে — তাই RECORDING / ✓ RECORD SAVED / টাইমার প্লেয়ারের ভেতরে, বাটনের উপরে ডানদিকে দেখাবে
+   (আগে ডানদিকে বসত, ফলে প্লেয়ারের বাইরে গিয়ে কেটে যেত)। */
+.player-wrap #recordButton.show-recording-label #recordButtonLabel,
+.player-wrap #recordButton.record-saved #recordButtonLabel,
+.player-wrap #recordButton.show-recording-time #recordTimer{
+  left:auto!important;
+  right:0!important;
+  top:auto!important;
+  bottom:calc(100% + 30px)!important; /* প্লেয়ারের কন্ট্রোল বারের উপরে */
+  height:22px!important;
+  margin:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  box-sizing:border-box!important;
+  z-index:41!important;
 }
 </style>
