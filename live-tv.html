@@ -1458,7 +1458,7 @@ function playChannelInPage(channel){
       if(data && data.fatal && message){
         message.style.display="flex";
         const insecureBlocked=/^http:\/\//i.test(rawUrl) && location.protocol==="https:";
-        message.innerHTML=`<strong>Stream unavailable</strong><span>${insecureBlocked?"The HTTPS version could not be played. This source may not support HTTPS; the player cannot bypass browser Mixed Content security.":"This channel may block playback or its stream may be offline."}</span>`;
+        message.innerHTML=`<strong>Stream unavailable</strong><span>${insecureBlocked?"The HTTPS version could not be played. This source may not support HTTPS; the player cannot bypass browser Mixed Content security.":"This channel may block playback or its stream may be offline."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>`;
       }
     });
   }else{
@@ -1470,7 +1470,7 @@ function playChannelInPage(channel){
       if(message){
         message.style.display="flex";
         const insecureBlocked=/^http:\/\//i.test(rawUrl) && location.protocol==="https:";
-        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"HTTPS playback failed. The source needs an HTTPS stream or a permitted HTTPS proxy.":"Press Play, or this stream may not support in-page playback."}</span>`;
+        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"HTTPS playback failed. The source needs an HTTPS stream or a permitted HTTPS proxy.":"Press Play, or this stream may not support in-page playback."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>`;
       }
     });
     video.onplaying=()=>{if(message) message.style.display="none";};
@@ -1478,7 +1478,7 @@ function playChannelInPage(channel){
       if(message){
         message.style.display="flex";
         const insecureBlocked=/^http:\/\//i.test(rawUrl) && location.protocol==="https:";
-        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"This source may not support HTTPS. A player-code change cannot bypass Mixed Content blocking.":"The channel may be offline or blocked by its provider."}</span>`;
+        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"This source may not support HTTPS. A player-code change cannot bypass Mixed Content blocking.":"The channel may be offline or blocked by its provider."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>`;
       }
     };
   }
@@ -1543,7 +1543,7 @@ function renderChannels(){
           : `<span>${String(channel.name || "?").charAt(0).toUpperCase()}</span>`}
       </div>
       <div class="channel-name">${escapeHtml(channel.name)}${playing?`<span class="playing-label">CURRENTLY PLAYING</span>`:""}</div>
-      <button type="button" class="channel-favorite ${favorite?"is-favorite":""}" data-favorite-key="${escapeAttr(key)}" aria-label="${favorite?"Remove from favorites":"Add to favorites"}" title="${favorite?"Remove favorite":"Add favorite"}">${favorite?"★":"☆"}</button>
+      <button type="button" class="channel-favorite ${favorite?"is-favorite":""}" data-favorite-key="${escapeAttr(key)}" aria-label="${favorite?"Remove from favorites":"Add to favorites"}" title="${favorite?"Remove favorite":"Add favorite"}">${favorite?"♥":"♡"}</button>
       <div class="channel-open ${String(channel.status || "LIVE").toUpperCase()==="DEAD"?"channel-dead":""}">${String(channel.status || "LIVE").toUpperCase()==="DEAD"?"DEAD":"PLAY"}</div>
     </div>`;
   }).join("");
@@ -2968,6 +2968,33 @@ const LIVE_SPORTS_SITES = [
   try{renderSports()}catch(e){}
 })();
 </script>
+
+<style id="channel-card-redesign">
+/* ===== Channel cards: dark card, pink border, round logo, heart ===== */
+#channels.channels,#liveSports.channels{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.channels .channel-card{flex-direction:column;justify-content:center;align-items:center;gap:14px;min-height:0;padding:24px 10px 16px;background:#121212;border:2px solid #ec4a8b;border-radius:20px;text-align:center;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.channels .channel-card:hover{transform:translateY(-2px);background:#151515;border-color:#c58bff;box-shadow:0 0 22px rgba(180,90,255,.38)}
+.channels .channel-card.currently-playing{background:#1a1426;border-color:#c58bff;box-shadow:0 0 0 1px rgba(197,139,255,.45) inset,0 0 26px rgba(180,90,255,.45)}
+.channels .channel-logo{width:68%;max-width:116px;height:auto;aspect-ratio:1/1;flex:none;border-radius:50%;background:#fff;border:0;padding:6%;box-sizing:border-box;display:grid;place-items:center;overflow:hidden}
+.channels .channel-logo img{width:100%;height:100%;object-fit:contain}
+.channels .channel-logo span{color:#111;font-size:34px;font-weight:800}
+.channels .channel-name{flex:none;width:100%;text-align:center;font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.channels .playing-label{display:block;margin-top:6px}
+.channels .channel-favorite{position:absolute;top:8px;right:9px;width:28px;height:28px;flex:none;border:0;border-radius:50%;background:transparent;color:#9a9a9a;font-size:22px;line-height:1}
+.channels .channel-favorite:hover{border:0;background:transparent;color:#ff7aa5}
+.channels .channel-favorite.is-favorite{border:0;background:transparent;color:#ff3d7f}
+.channels .channel-open{display:none}
+.channels .channel-open.channel-dead{display:block;position:absolute;top:12px;left:12px;font-size:9px;letter-spacing:.1em}
+@media(max-width:700px){
+  #channels.channels,#liveSports.channels{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .channels .channel-card{padding:20px 8px 14px;border-radius:16px}
+  .channels .channel-name{font-size:13px}
+}
+.player-message .support-note{margin-top:6px;color:#a9c0e4;font-size:12px;font-weight:700;text-align:center;padding:0 12px}
+.player-message .wa-icon{width:15px;height:15px;vertical-align:-3px;margin-left:3px}
+.player-message .support-note a{pointer-events:auto;color:#8fbcff;text-decoration:none;cursor:pointer}
+.player-message .support-note a:hover{text-decoration:underline}
+</style>
 </body>
 </html>
 
