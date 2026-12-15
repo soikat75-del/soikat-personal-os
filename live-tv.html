@@ -1245,6 +1245,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxqxGGuXgQK1wygN7hzfoE3
 const DEFAULT_CHANNELS = [{"name":"Ananda TV","category":"MOVIES","logo":"data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%0A%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2214%22%20fill%3D%22%23fff%22%2F%3E%0A%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%2286%22%20height%3D%2286%22%20rx%3D%2212%22%20fill%3D%22%23f2b900%22%2F%3E%0A%3Ccircle%20cx%3D%2250%22%20cy%3D%2248%22%20r%3D%2229%22%20fill%3D%22%23fff%22%2F%3E%0A%3Ctext%20x%3D%2250%22%20y%3D%2258%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2234%22%20font-weight%3D%22900%22%20fill%3D%22%23d71920%22%3EAT%3C%2Ftext%3E%0A%3Ctext%20x%3D%2250%22%20y%3D%2284%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%229%22%20font-weight%3D%22700%22%20fill%3D%22%23111%22%3EANANDA%20TV%3C%2Ftext%3E%0A%3C%2Fsvg%3E","url":"https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/anandatv.stream/live-orgin/anandatv.stream/chunks.m3u8?nimblesessionid=1242352079","source":"https://famelack.com/tv/bd/7ynlCad0Y1lkdJ"},{"name":"Sangeet Bangla","category":"MUSIC","logo":"data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%0A%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2214%22%20fill%3D%22%23e31b23%22%2F%3E%0A%3Ctext%20x%3D%2250%22%20y%3D%2261%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2258%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20fill%3D%22%23fff%22%3ES%3C%2Ftext%3E%0A%3Crect%20y%3D%2272%22%20width%3D%22100%22%20height%3D%2228%22%20fill%3D%22%23080808%22%2F%3E%0A%3Ctext%20x%3D%2250%22%20y%3D%2291%22%20text-anchor%3D%22middle%22%20font-family%3D%22Noto%20Sans%20Bengali%2CArial%2Csans-serif%22%20font-size%3D%2210%22%20font-weight%3D%22700%22%20fill%3D%22%23fff%22%3E%E0%A6%B8%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%80%E0%A6%A4%20%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%3C%2Ftext%3E%0A%3C%2Fsvg%3E","url":"https://mumt05.tangotv.in/87NeALx2SANGEETBANGLA/index.m3u8","source":"https://famelack.com/tv/in/pfMWY9QNez7wE8"},{"name":"9XM","category":"MUSIC","logo":"data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%0A%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2214%22%20fill%3D%22%23f4bd18%22%2F%3E%0A%3Ctext%20x%3D%228%22%20y%3D%2262%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2242%22%20font-weight%3D%22900%22%20fill%3D%22%23050505%22%3E9X%3C%2Ftext%3E%0A%3Ccircle%20cx%3D%2276%22%20cy%3D%2250%22%20r%3D%2227%22%20fill%3D%22%23ed1b2f%22%2F%3E%0A%3Ctext%20x%3D%2276%22%20y%3D%2264%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2239%22%20font-weight%3D%22900%22%20fill%3D%22%23fff%22%3EM%3C%2Ftext%3E%0A%3C%2Fsvg%3E","url":"https://wiselp.wiseplayout.com/9XM/HD720/HD720.m3u8","source":"https://famelack.com/tv/in/7CIRMQUnuxC7MK"}];
 
 let CHANNELS = [];
+// Live Sports সাইটগুলো সাধারণ চ্যানেলের মতোই অ্যাডমিন প্যানেলে এডিট হয়: ক্যাটাগরি = LIVE SPORTS
+const SITES_CATEGORY = "LIVE SPORTS";
+function isSiteCategory(c){ return String(c||"").trim().toUpperCase() === SITES_CATEGORY; }
+function isSiteChannel(ch){ return !!ch && isSiteCategory(ch.category); }
 const channelsEl = document.getElementById("channels");
 let selectedCategory = "ALL";
 let channelSearchTerm = "";
@@ -1303,11 +1307,11 @@ function renderPublicCategories(){
   const wrap = document.getElementById("categories");
   if(!wrap) return;
   const active = selectedCategory || "ALL";
-  const allCount = CHANNELS.length;
+  const allCount = CHANNELS.filter(ch=>!isSiteChannel(ch)).length;
   const favoriteCount = CHANNELS.filter(ch=>favoriteChannels.has(channelFavoriteKey(ch))).length;
   wrap.innerHTML = `<button class="category ${active==="ALL"?"active":""}" data-category="ALL">ALL${active==="ALL" ? ` (${allCount})` : ""}</button>` +
     (favoriteCount ? `<button class="category ${active==="FAVORITES"?"active":""}" data-category="FAVORITES">⭐ FAVORITES${active==="FAVORITES" ? ` (${favoriteCount})` : ""}</button>` : "") +
-    CATEGORIES.map(cat => {
+    CATEGORIES.filter(cat=>!isSiteCategory(cat)).map(cat => {
       const name = String(cat).toUpperCase();
       const count = CHANNELS.filter(ch => String(ch.category || "").toUpperCase() === name).length;
       return `<button class="category ${active===name?"active":""}" data-category="${escapeAttr(name)}">${escapeHtml(name)}${active===name ? ` (${count})` : ""}</button>`;
@@ -1509,6 +1513,7 @@ window.addEventListener("pagehide",tryAutomaticPiP);
 function renderChannels(){
   const term = channelSearchTerm.trim().toLowerCase();
   const list = CHANNELS.filter(channel => {
+    if(isSiteChannel(channel)) return false;
     const categoryMatch = selectedCategory === "ALL" ||
       (selectedCategory === "FAVORITES" ? favoriteChannels.has(channelFavoriteKey(channel)) :
       String(channel.category || "").toUpperCase() === selectedCategory);
@@ -2830,15 +2835,14 @@ document.addEventListener("change", function(e){
 
 <script id="liveSportsScript">
 // =========================================================
-// LIVE SPORTS — এখানে সাইট যোগ করুন
-// প্রতিটা সাইটের জন্য একটা লাইন:
-//   {name:"সাইটের নাম", url:"https://...", note:"ছোট বর্ণনা (optional)", icon:"⚽"}
-// এগুলো SPORTS ক্যাটাগরিতে চ্যানেলের উপরে দেখাবে। ক্লিক করলে সাইট এই পেজের ভেতরেই খুলবে। কোনো সাইট এমবেড না হলে লাইনে  embed:false  দিন — তখন নতুন ট্যাবে খুলবে (সেক্ষেত্রে ঠিকানা ট্যাবে দেখা যাবে)।
-// icon না দিলে সাইটের favicon দেখাবে।
+// LIVE SPORTS
+// সাইটগুলো অ্যাডমিন প্যানেল থেকে এডিট হয়: Admin → ক্যাটাগরি ফিল্টারে "LIVE SPORTS" বেছে নিন।
+//   name = সাইটের নাম, logo = লোগো (লিংক / data image / emoji; খালি থাকলে favicon), url = সাইটের লিংক
+//   status 🟢/🔴 দিয়ে সাইট দেখানো/লুকানো যায়।
+// নিচের লিস্ট শুধু প্রথমবারের ডিফল্ট — অ্যাডমিন ডাটায় একবার সেভ হয়ে গেলে এটা আর কাজে লাগে না।
 // =========================================================
 const LIVE_SPORTS_SITES = [
-  {name:"Eamin TV", url:"https://eamintv.vercel.app/#/", note:"Live Sports", icon:"⚽"}
-  // ,{name:"Another Site", url:"https://example.com", note:"Cricket / Football"}
+  {name:"Eamin TV", url:"https://eamintv.vercel.app/#/", icon:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCADAAMADASIAAhEBAxEB/8QAHgAAAQQDAQEBAAAAAAAAAAAAAAEHCAkCBQYEAwr/xABIEAABAwMCAwUEBQcLAgcAAAABAgMEAAUGBxEIEiEJEzFBYRRRcYEiMnKRoRUjM0JSYoIWFyRDc4OSoqOxwZOyGCWzwtHw8f/EABwBAQACAwEBAQAAAAAAAAAAAAADBAIFBgcBCP/EADsRAAEDAgQDBgMFBgcAAAAAAAEAAgMEEQUSITEGQVETImFxkaEUMoEHFbHR8CMkM2LB4UJScoKisrP/2gAMAwEAAhEDEQA/ALU6KKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKTcCiJaKTmFG4oiWik3FHMKIlopNxRzCiJaKTcUcw3oiWik5hRuKIlopNxRuKIlorwXu+2/HLXIuVzltQYMdPO6++rlSkeHj6kgAeJJAFaXD9T8Xz2VPi2K7szZcApEqKUraeZ3+qVNrAUAfI7bGsS5oIaTqVO2CV8bpWsJa3c2Nh5nYbrqaKTcUbislAlopOYUcwNES0UnMKNxREtFJuN9qWiIrBR2NZ1godaIk3BpaTal3oiKPEUm/pRv99ERS0lL8aIimd174j7Loa9Z4Ewsqud1S6417QtSGWWmwOZaykFRJUUpSkDqd9yAKeKmI4peFOycS9ttPtV1lWC8WsuCNcYrQdHIvbmbWgkcw3SCCCCDv7yKrVPbdkew+bldbrBvu8V0f3rfsdc2XfY2687X8FuuHHiItnEJjlymxIarfPtcgRpkbvO8RuRzIcQrYEpUAehAIIIPvLu1CXQ1MDgY1KlaZZS4l3HsqcROtGZOo7rvnglLa48gblKOVXgQdhzgnorcTZBCgCD0qOkkc+PLKbvGhVvH6SCnqzNRMLaeTvR3N7jnr4G4IOo5paKTxFcrqdqXZNJsNuGSX+SI8GInokEc7yz9VtA81E//ACegq25wY0ucbALQQwyVErYYWlznEAAbknYBMfx9Oypuk1nstknuoyuffYn5JtkXcvz3Uk/QSB4BPMHCo7JHINyOlNBwOaH6n4bqlcs3z6DJsTLkNdtYgynQZE1xxxCispBOyEBBO58SRt505PDXaL9rHk0/XHLWe7m3BC7fiduX1bgQ9yFvpB819QFeJAUfBYqUFvsUW2qSttKlugbd44oqPrtv4Vqo6dlTKKxwt08uRK7+rxmpwOgk4cgcHA/xDv3jbM1p5htgL66gkaWWw3oo338qPHatuvOktFFFESbUnjWXrSedEQjxr6VgPGs6IisFeNZ1grxNESUtIfDrQKIlpNutLSedESmkJ2HjtWjybOMewxjvr7eoFob23HtklDZV6AE7n4AU3t04g7ddWls4zheWZyFdErgWhTERR/t5PdoI9RvUTpGM0JV6CiqKgZo2G3XYepsPddnkeq2I4moouV+htP77ezMqL75+DTYUs/dTb33iiU280zjOmWe5Sp1wNokN2N2JGJJ8St4AgevLt61rHbzr/fkFnG8Fw7TqKs/p73cTMfA9/dxkhG/oSa5XLtBM8vcBUzVPiGk2q183OuNaGGrXHTt5d4pY3+YNUZJpnD9kD6W/7H+i6miw/DoXD417SegeX+giaf8A0CdfiX0Mh6/6WT7A4EMXhn+l2uWsfoJSQeXc/sq3KFeit/IVFvg/4xX8SuqNK9UZKrc/DeMCFcZ6uUxnEHl9lfUfAAjZKz4eB6bEOxbOLrRPRLErbidnyq4Zmq2s9ygW1lc993qSVKd2S2SST4HaoK8TmpmPauauycnsOMzcckSY6GZbM8p76Q8Nx3pbT9RRRyJI3JPLv51qq+qZA5tTE4ZxoQNb+H0Xf8I4FVYrDPgtfC74Z13MkcMpYRpmAJv3huBcX0O5KsgvvGlo9YJyojuYMynUq5VKgxnZDaT9tKSk/ImoZ5tqMeMPXmLDv15YxfS6zKMh1c2UhhAjJIBO5ICnnjsnpuUg/undlcP0M1JzwJVY8KvU1pXg+YimmT/eL5U/jT24j2dep995F3l+z440RuUyJJkOj+FsEf5q1TqzEK6wMN23vYXAPmSu+g4c4P4UD5BiWWctLQ5xa5zL7lrGi4NtATe3reUt8429GNPobUG1XJ67oiMpjsRLHCUpppCRslCVK5UbbADoT4Cmhy7tNnFoU3iuFBKvJ+8St/8ATbH/ALq6PFOzNxeH3bmSZZdLusD6TUBlERBPu3POr/anbsnBLo3ZIJjjDmpylDZT8+U864fnzjb5AVti3F5xu2Mev5rzsT/Z3hbvkmq3dT3R6XZ7gqOWAdpZeheWW8yxqA7anFBLkizc7bzI/a5FqUF7e7dJ9anhj1/gZRZIN3tcpubbprKZEeQ0d0uNqG6SKrw144Dslt+pTbGmNkfueOTWA/8A0mW2hEBzmIU0XHFAqHgodCdjsd9qk1oHa5WhWi8XGM2yyy2q5WdMy4SkMTkumNBCi4VHmAISjmJUrl2G/jUmGPr2yvhqxcDY/rdVuN6bhOWhp8S4feGSP+aO5uAQdSLnKQRY62N7+KkKVBI3JAHvNIlQUndJCh7xUPsz7TTh8wYrEbIbnmktPj+SILjySfRx3kb+YNPjw2cQNj4mdLImbWGJJt8V2S/EchTCgvMONL5eVfISncp5VDY+CxXSlpAuQvFg4E2BTo70bjb3+tV3dp7xl6g6B5limIae31qwyJtrduFwkCI0+7yqd7toJLiVBH6Nw9BuelRv4IpOX8Y2vUxjVjLcizHELHaX7rOtky7PoivL5koZbU22pKeUqWVcoAB5Nj03FZZDlzL5nF8quRt+SWm6TXYkK5xJclkkOsx30uLbP7wSTy/OtpXOYPj9uxmyR4NmscDHbS2kdxAgMpaSgbfsoASPx+NdHUazRWCvGs6wP1qIk2o8PWj4Vi66hkbrWED3k0RZ9dq1t7uFshxlJuc1iG0odS8+Gtx8dwfurN258w5WYsiST4cqeRJ+atq5293BrHozlxuL1ixeMnxm3B1AI9SpXKPxomy5qXneC4q4uba7DJuMoHZUm02ZbhJ8t31JCf8APTkwJLtxtUeSWFRHnmUudzI+kpokA8qtj4jwOx+dR+d4qtGLnmdmxJWqEbLMiuc1qFFttj5pKFvLVsNy0lSEgeJJUNhuakaPTwpa3JZF5cbk3XEXrT+75MlxE7NbxBjq/qLEGoPy7zlW79yxXJNcIula5pnXLGv5R3A9TMyCY/cXSffu8tX4V5NZuNDSHQW9SLLlmVoZv7LaHV2mFFdkyUpWN0EhCSE7jqOYjoQfOuI0B7QbC+I7V9WD4vYb1GSLe/PFyugaaSvuygFKW0qUrrz77kjw8KwNO14zObfzVuPEaiDuQyFv+nT1tZPfC0Twq292ImOwIiG/qojMJaSP8Ir32TTDEcbnyJ1rxm1Q58h0vPS2YaO+cWepUpe3MT866gn/APKpX46uKDN8l4iM7sFpzK9W/E7VN/JjFsgT3GI5UyhKHVEII5iXA5vvvWcVOxxs0AKKbEKnKc8jiD4lXIysvsMK9RbPJvVvYu0pRTHgOy20vvKAKiENk8yiACeg8Aa24qg7gsvhhcX+lkxai6+9e0MKdcPMpXetuNncnqfr1eZqPqBaNK8AvuXX5/2e0WaGuXIX5lKR0Sn3qUdkgeZUBUskeQ2VKN+cXUduL3j9sfC3kdvxljH3MryKVEMx1huamO1EbKuVvvFcqiSrZZCQPBO/mKhxdO1M1n1KyO14/idsx7Fn7pMZgxlsxVzHwt1xKEnmdVy9Cr9iob6t6rXbWLUjIc0vi97leZapK2+bdLKPBtpP7qEBKB9mnc7PbFI+X8VeKy5xCbTjbcjIprhG4bRGbJQT/eKb+6rQjaxtyNVVMjnvsDonB7QziFzRPEZlWI2jPMhax60txYTsKLcFx2FyBHQX1cjZT4qV1B3683l0HO8MEpeCcN/Ebqm+5/5g5aGMRt0h36S1vTF/ntlHruElo/Ko0ak53I1H1CyfKZJJfvdzk3BRUeoDrqlgfIED5VIvV97+bPs/NHMSCg3Pzi9Tcvmt7fS7lsdzH39ClTZH2a+kZWhvVASXF3RRRUsAbA7gdBVmHYyarBm6agadSXvovNtX6C2VfrJ2ZkbD4Fg/I1Wzacbul+td8uMGKt+HZYyJc91Pgy0t5DKVH4uOoHzp1ODHWRrQniWwnK5sj2a0NyjDuSz4CK+ktuKPondK/wCCspe80hfIgWuBK7TtKs9/l3xi5wW3OeNZixZWeu/L3DQ7wf8AVW5UtOyG0+MHSjOctcb5XshvMayR1nx7qOjvHCPQqeI/gqsXPcrfzfOciySYSqTd7jJuDpPXq66pZ/7qvT4E9Ol6f8Oek9mcZDT4s677LB+sXpai6nf1CXAPlVeTusDVZYLuLlJ5CQnYAbAdBWdYJPWs6qqdFc9lmfY3gsVcrIb/AG6yMJHNzTpSGt/gCdz8q6GvK9DbU6p5DTIk7bB1TYJ+/wAfxoijRnfaG6X4jBlybXDyzNExW1OOrx/HZS2EBI3Ki+6ltvlAG5UFEAVETUDtqLvIK28I03hwhsQiXkE9T6j7j3TISB/jNS947tSJ+mvCvqfNdntiTJtybRFSykoPey1BnodydwhSlfKqECUpBPgkD7hVmJjXalQSOLdApN6gdo/xA6g86Hc7ex+Kvf8Ao2Oxm4QH94AXP89R7yPKr1l8xU6/3ife5SjuqRc5bkhZP2nCasp4fOylw3IcHxnIc4veS3O53W2Rrm9ZrSlqIzF75AWlpbqgpRIBG+3LUutPeBPRzT7unbRpfjyZCB0l3vnur2/7X50qSD8Nqy7RjflCx7Nztyq0eyt03fy3iZi5M9EW5aMUtsq5d+psloyFJ7hpIV4c27qlAfuVcPqnqZatE9J75mWQukQLLBVJeBV9J5e2yGk/vLWUoHqoVvrbjTVvhNRUOIaiN7csaKyhhkAeXKkeFVbdr5xKm85Na9HrLL3h2ooud9Laui5Kk7sMH7CFd4R73EeaaiuZXqSwjaoJ6haiXbVDOb9lt+e7+73mY5NkEHcJUo9EJ9yUjlSkeQSKkZ2YN4TB4ysTZUdvbYNxi/MxlLH/AKdNJYtC5LvCtlWr1xbcbjNXyFY7SN9g6olSpLnqB+bQPLcr91bngGvn5J4x9K3ucpDl2MY+vesOt7feoVccQWkBU2tcHglX15pk8XCcPvmQzSBDtMF+e8SdvoNNqWfwTX5s71kkjIbvPu0xZXMuEhyY+o+JccWVq/FRq7ntNdRf5AcHuWttu93Mv649jZIO36Ze7o/6SHfvqmTQjTh7WHVmw4q0hS0zFPuvBHiGmWHHl9R4fRbP31DBZoLippgXEALacOmQCx8QmmNw5uUR8mtqyr3D2lAP4E1Ovtf+JLnlWnRqzSvotFF2v5bV4q8YsdXw6ukf2VVn4tfl47kNmvCWw+uBLjzA0TsFltaV8u/lvy7U7+lmG5Hxt8VLUS4vrVMyi6u3K8zG/CJE5ud9Q36AIb2QgHpvyCs32Lg7kFiwENLeaZ6fGk272cSWy0X2ESUJV4ltY3Qrby3HUehB86lfwrOnTThP4jNTlLLMyXb4+GWtzbqXJSh3/KfeErbP8NR513y2BmmseYXa0sNxLM7cnWrbHaACGYbR7mMgeiWm2x8qkJrsf5reADQzCAS1cMwuMzM7g2BsS2ByRyfQocb/AMFHuLgB1X1jA0kqJtotMnILvBtUBsuy5z7cSOgeJW4oIQPvUKlB2kl5jRderZgludSu1af43bscZCPq86Gg44fj+cSD9mua7PbBGs94tcGEwJ/Jlkecv8xxY3ShuK2XEk+ned2PnTQ6x5+7qjqxmOXPrKje7tKnjm/VQtxRQPkjlHyr4Td/ksg2zVPns0OHOPqrw166PT2QVZWycbgur6cimmS9zD4Ousn4t1W/LjvQZL0aU2pmSytTbrahsULSdlA/Agir9uz503/m44T9OYDrPdTpcA3qTzD6RclrLqd/UNqQPlVR/aCaTuaW8XecWuJGUIl4lC9wG20ElaJQ7xQSkddg73qen7NRMf3jdSOb3QmX0ywuRqXqTi2JRQov3y6Rrcnl8u9dSgn5Ak/Kv0k4lbo8JyaIrYaiRy3BjoT4JbZQEgD/AO+VU59mjw0Zo/xH2DN8jw692rFsfjSrkifcYDkdh58NFDSUKWBzHmc5un7FXN43FMSyxUq+usF1e/vUeY/71HI7MVkwWC2iR1rOsEjY1nUSkRWCvGs619+kriWiY61+mDRDf2z0T+JFEVZnbAamcmnWC4my9uq+XiVe3kA9e5jp7hnf0JcJH2aq2YW03IaW8137KVpK2ubl5079U7+W43G/rUse1HzkZPxUTbEw93sHEbXEsjfL9XnCO+dPx53tj9mmv4T+GK6cVeos3GYN5Yx6Lb7cu5TbnJjqfS02laEABCSN1KKxsNx4GrjLNZqqzgXO0T55n2tusV4ZMXFbfjmCwkoDbfsMIy30pSOVILjxKegAHRArhdGtUdWeLPiIwHD8rz/Ir3b7pd2TMhrmrbj+zNnvX/zLfKjbu21+VTb087ILS60pQ/kV5yvMHU7boT3drjK9/QAubfx1KjSfhK0w0VlJnYbgtkx24paU0LmlK5U1KFDlUA+6Sobg7HY9aiL2Ad0KXK47lb3X7XK06C6JZDqBcUpUzb4pVEiLOxkyFHlYZH2llI6eCdz5V+d295FctSc6mXe+3Rv8q3y4KkTblLUQ2l11zdbi9t9kAqJ2A6JGwqbfa28Sic61Ng6VWOVz4/iB57h3at0vXFSdik+/uUHl9FLcHlUP9M9A9SNZlE4RhF7yRlLndrlQoijHQvp9FTx2Qk9R0KvMVlH3RcrF1ybKZnFfxOaHO8IVk0L0vuVwvjloehFFwRblsRXS0oqedUpzlUVOKUpXRJG6vGojcMV7OP8AEjpZcQdhHye2qVv7jJQk/go13+qXAFq3orpHcdQc1h2qy26C5Hact/5QTImEvOBtJ5WwpAAKhvuumHwq7Gy5jYLj1HslxjSN/dyOpV/xWQsGmy+EEkEqyrtptQ0tSNOcBjL2A9pvstvfxJPcMn8H6bnsfdMU5drRl+USW94ljsioTSyOgkTFcg/023fvptu0Jv171340c1i45bJ+QCzKZscZi2RnJKx3CNnAAgE/plO1YN2Wmg970U0FuM3LrLKx6+3y7uTXo1yaLDzUdptLTIWlXVO5Lqhv+1UVwGWWYF3XVJ9xjGBPlRVfWYdW0R6pUU/8VZjwlacf+F7gN1Q10uzIj5Rk1ldZtCnOi48VZ7mNt5guvLDnqlLdcVc+z309sOoFzu2pOu2NW62O3J6WbJYW1S5TjCnioNqUCChRSdjsg7E9N9qk7rpxYcP+f6fR8Fl4vecuxiM4wpu2RQq3RFJY/RIUrnSvkTsPo7bfRHuqnPiFPGLPkA+q6TD+GcYxHWlpXuB55SB6mw91TjimNy8xymy45AHNPusxi3sJ963VpbT0+KhU4OO/R3UXWLiPZxLT7BMhv+PYRY4GNw5ES3r9lHdtha9nSAgdXAknm/UrvLRxUY1pud9MdE8Iwx1B3anOxfa5aT5Hvdknf5mttjOrnEjxN3Wbb8avs51MdCVyGrY4zb2WEKJCeZY5T12Ow5ieh9a1bsdp3PDYQXnoAu4i+zHGI4TUYg+OnjG5e4aelx7hfPhA4IdRNFMF1au2bPWTT/IslxtVgssi7XJpQjJeJL7rhbJCdgG9gCSSPKvniXZOaaY/ga81zbVubf8AHmGi8t7GYrTLLiQrk5UOLLpXur6I2A3Jrm9fOHfMNJbDbb1qBk8KdeLm+pqJbkzHZklYSnmccUtQCQlP0QSCeq0ipc60bYXwFYrbQORT0GzR1J/eJQ6r/tNYtxOZ3a548uVt9T6L5PwZQxfA/DVnbiol7O7W2AAtmsSTe1xrsnh0a1806zhmPZcenm3S2G0R2LVcQGXS2hIQgNjchY2Hgkk+8Cu6udnedvouUW0Ww3ANBlNyeaSX0oBJCObbmABJO2+25NU8u3NRKVBZSpJ5gQdiCPMHyNPvpFx35hpu6xb7/wA2YWJGyeWU5yzGU/uPfrAfsr3+IrW0uPsPdqRbxH5LtMe+yKqiaZsFfnH+R1g76O0B8jbzKsObx26zeYXO7qcbV4ssI5U7e7eulSkICQBsANgKbjSLiFwjWyEHMbu6Fzkp5nrXK/NS2fi2T1H7ydx605G/Tfyrqo5GStD4zcHovz/V0lRQzOp6qMse3cOBBH0KVP1qzrBJ3NZ1IqiK1V/lMw46XpLiWYrBMl9xXglDaSsk/cK2tR34/NRv5ruE7Ui8IeDMyTbDaYp32V3kpQZ3T6hK1K/hoioX1Xzx/UzU7LMtkKJevl1k3A83kHHVKSPkkgfKn04NOMu38ItuzOS3hZyvIL97Myy6/OEZiMy1zqIICFKUVLWDsNvqjrTQad8Omp+rKmxiGBZBfWV+EmNAWGB7t3VAIHzVUoNP+yD1pyZpMrJpWP4LCA5nPb5vtLyR7+RkKT96xVguFrFRgG+i1uova1a8ZqXmrROs+Fxl9ALPADjoT/avlw7+oArU8O/EzmduyTMtYM6zK8ZPJxGzOCyxbvcHHmnbvL3jxUhpSuUJSkyHTsPqtGnvi8CPC5o6oK1M1wfyi4MjddtsBQ2CfcUMh5z/ADJroInEVwzaMQDb9L9CFZG624HkTb+2kpU6AUpc5ny6vcBSuuyduY7bbmqMtXTxaOcFv6PAsTrrGCBxHW1h6mwVeuH6T6k655A6/j2LX7LbhcJKnX5saE46hbq1Eqccd25U7qJJUT76v60B0StPD7ozjmGe0IZt9mhJEqQXe6RKlL+nIfUrcdCtR238AAPIVX/fuPLiBz9kw8Rx6Ji0AjkaZs8FTziU+h5V7fwgU3U/SHiX1zf727QstuxcO4VNjOpbHwL5SgfICtdJijXaRNv+vC66+Dgedjc9dM2MdOf/ADMY9CVOziz1X4ds+03uOm+W560GLg/HW5ExRwSpq1MupdSgKShaE7lGxK9tgT1FRDtOQcNGmTjYwnQxeV3JCx3VxzSaZBUoeB7ndafkAmmvzbg+z/Qhm15TmrDMCNIeVEjsOT23n1OFtR35G9wAADud/Me+pE8At4w3BssynMczv9nsMOBARFjPXaW2zzOOr5ld2FHdRCWgPog/W9a1c1fVSVLKWM5LjU229fBdvhvCmB0WCVOOVjDUCN1mtD7B3yjdn8x5E7LfQdaOJfUtD7WD4UcXgSXC4XLNZExkKKjuVF5/oSSSSd69KeCzXzVV0v51mqIra/rNXC6OzVD4NN/mx/iqXOl/FPprrTmkvGsKvq8inQ4ipj70eG8mM22FpR+lWkJJJWNgN/P3VquLziEm8OemkS+Wm3Q7reZ9wbgRY05xSGhuha1rVy9SEpR4AjqRVt1BEWGSomc8DfXT0C5uHiuuZUMo8Gw6KCRxAbZl367d535KOGZ8AOG6QaW5NlmR5VdLw9aLa9JbYiNNxGXHgn82k786iCspHiPGnC4NNANMMt0QxnKLhh1tud+fDzct+eFSAXW3lo3CFkpHRI6AVCvVbjI1a1qscuxZDc7VAx6WpJftdogBtLoSsLSFOLKl7BSUnoRvt1qcHZpXsXPQGdCUsqXbr5Ja2J8ErQ06PxWqqdJ8FJVhkDBYNPLncdV0fELeJ6Th11Vi1Q4SOlboHWAZldpZthqTt4BQr4wsfjYlxKZtbo0VqJCD7DzLMdsIbQhcdpWyUgAAbk+FWEcGGkKNINEoLs5oR71egLpPLnQthSfzTZPkEN7E+4qVTKas6H/zq9oBb4kmMXLK3aId7uSiPoqaaK2wg/bWhCNvdze6u/7QXXH+bPSMYta5Hc5BlneQkltWymIQA9pdG3huFJaHq4SPq1nTU7KWeesk2BNvx/soMcxmox3CsJ4bozd8jWF/mO60HysXH6FQh4ntYndf9ZrldYbpcsbB/JdlR5GOlRHej1dWSv4FA8ql/wBoZNRiugmG2NKggKujDX8LMZz/AJIqv7SS3G+6p4bagkES7zCY5fLlL6AR929TK7VS/Jba07tSVdVKnS1AendISfxVWshkdNTVU793WH69V3OJ0tPh2OYDhVMO5AHO8yADc+ZaT9VCJ2+I8OYq+ArxO3nb6re/qo1pFSR8667S3SrK9aMobsWJ2p25TTsp1f1WY6Cdu8dWeiE/HqfAAnpXOsps5DQLlexVWOCmidLI8MaNzoAPqVq4GQ3SHc4r9skvxJ7bifZ3YSlIdQvfpyFP0gfh1q57h4u+US9JMRazvvUZg7bu/mIfTyu8oWQguDyWUFHN6779d6j9oToLgPDy647GUxqBqZGX3EiYhPNHtb2w3bbH6qxuN/Fw79eQHapV4naJrKnbndFc1zlISlSfDu0DqE7eXwrvsKw99GC551PL9c1+SOPeL6fiSRkNMy7Yz853PgOYbz13NtAukT41nWCT1rOugXkSK1WQ2KHf4iGZtug3INOJeabuDKXW0OJ32WAQdlDc7EdetbWsD9aiLjbviuT3hBaRl6rJGKQkIs9uaC0D0W93g+5IpurtwdYXlzil5jeMtzcE7lu+ZA+pn5NNciB8Amn1WCUqCSAdum4361yl6wy6X/nRIy27W9hX9VaEsxun2yhax8lCoHxtd8wutnTVs8JtHJ2fiBY+oF/dcLB4VdEsLjGQMCx6JHaG6n5zQcSn1KnVEVzORa+8OGk/eITOxVuQz09nsVvbkL3927KCAfiRXXSeFTTa8SUyr7ZpWVSwdy/kN0lTzv8AZccKR8gK5HLc94X9AUqZu8zT3HJTG+8RliM7LH902lTn4VX7KQfw2tb7/ktyK+keP3yeaXwuGj1Jf+ATW5H2mlhSFxsFwG835Q6NrkER2/jyNhaiPurhofFHxKau5TbLXZ8TmYtbJstphyVBsTyu4aUsBS1PPpUAACSTsPCuuvvamYIwFQ9LtN8w1CfH0WzbLUqJGX7tjyqX/p1veGriU4htbtX4kbKtIF6cadtxJEl+VcIUnv3lhIDTSXXSgblSgTs34JPhWDqSofq+Y26AAf3V6LHsKpWkU2GtLur3F/1sQG+ybjtQMr7/ACrC8ZQ5umFCenuJ36lTqwhJPyaV99QXkRmXykutocKfq8yd9vhT68c2efyp4mMuCFBTFsW1bG+u+3dIAWP8ZXUfVzis+Ow9K4Wvc6WrkeOtvTRfqThOKHD+HqSmeLnKHEeLjm9rqxvsucMTEx/NsqW1t7TJYtjCttvotpLi9vm4j7q4/tSs6TKzbCcTbcBECC9dHmwf1nlhtvf4JZc/xVJLgjxg4Zw04gypJTJuTTl1d3HUl9ZUj/TDdVw8aWdDN+J7O5TTneRoMtNpY2O4CYyA2r/UDh+ddJO34fDGxczb31K8XwmYYtxzNXf4Yy4j/aMjfzTULfHvqwfsr8hDtk1EtJUOZmTCmBO/ktDiCf8ATTVchkdPGpEcGPEzjnDhkeV3DJmrlIiXO3NMMMWuMHnXHkO8wHVSQByqX1JrTYXaGpa522v4L0jjrPiOBzQxjM67SAN9HD+itqcg2q23efkC22o816I2xJmuHbZhkuLSCT4JSXHFH4+lU18Sutjuu2sd7ylDizaAoQrQ0r+rhNkhB28i4Spw+q9vKnk4gO0ckasYFesQxbD52OQbu17NJu9znI9o9nJHeIQ0hJAK0/QJKzsFKqMOLaa5fm60Ix7F7veAroFQYLjiB/EBsPvrbYpUCcCCHXrZef8AAmDuwqR+KYmMjgMrM2lup18NB9U6HBtb/wAu8T2nsdQ3S1cTKO/kGmlub/ekU7Hah332nWHF7WlXN7FYkuKHuLr7h/2QK+HCzwr6t4Dq/jWYXS3NYta7c+XJZnyGlPOsFCkuNhpJUd1JO3XbbffyqY2qOleA5plFmyrLsDcyS+W5lKYjjaj3bze5WhLzfMErCSo7BQUASfI7VlS0Uj6N0JGUk31+ijx7iejpuJYcQDu1YyMt7pB1ObntzVfegHCJddULU5mWYXBGC6aRGzIk32epLSnmh9Yshew5fLvFfR93MelSg07usnU61IwbQK0ScE0sQdpeZBCmrnfPJS4ylDmbQdtjIX9Mg7NhA2NONlPDrK4mb3Al5+5MRiFvWlcTFkPlu3bp+qpxpO3frHvWSkDoEgbgyTx3GbZiVqZt9qiNQ4jKQhLbSQkbAbDw/wBvAeVbqlooqUd0a9V5lj3E1dj8n7Z2WMbNGw8+p8T9LLmtLtJLLpdYIdut0Vlsx0cqe7RslG/UkeZJO5Kj1USSTua7nyo36Ub9avrkko8azrFPjWVERWCvH31nWB+tREm9am+Wy53PZuHeV2lo+K48Ztx35KcCkj/Ca2xHWloiaPIOGbEMybc/llOyLMGSSpTF4v0kRfXeOyttn70VzLWKcP2j57mx4Dj6p6RuljGcX/KMtR8h+YZWrf7RFSAKQoEKAIPkRSpQlCQEjlSBsAOgoijRkPEHqvOj+yaZcO2QSU7crc3K58SyR0fvdz3inSPQhB+FdNoVe9a2bXll91xiYxZWmkodtttxxSnAw02lanlOuKUrmJ+htsenKffXcai6WuaiQ1xF5llOOxV/WRjs5EJRH9oGy4PkoVxs7h+Xh3DxlOn2CXSY7cLsxKQi5ZLcXJTpckbJccdeIKjsgnbp5CsXmzSQFNAxr5WsebAkAnoL7qmXMMneyzK7ze3yS/cpr0xzc/rOLKz/AL1pe+5twd9vA7eNTlx/s6MctLw/lbqE9NWDsYtgh8u5HiOdfMf8op6cM4PdLbC42q16bS8hfG39Jvzy3kn1KCQj/LXIswqd5u6wX6JquPcKpm9nDmfbTQWHvZRkV2iOrNyhQMfwDErJY2IkdqLGQ1HeukpKG0hCdh0TvskfqGm5xvhH1q1KmvXJzEZsdc11ciROvCkQkrWtRWtZCyFdSononzq02z6ZZFboaY1ih2bEI3gEQYqEED4JG34VuImii5YCr5kE25HzbSopQfl4fhW6dQmYATvvboLLzCn4pjwxz3YXTBhduXEuJ/BV1WHs9JUZxpOY6j2GyOHqYltQua8fQb8g/wB6cmz8HOj+MuNpdiZdnsrxI5xFYJ+CAlW3zNTptOj+J2dzvGrU245+06eb8PCusiwI0FPLHjtMJ8Nm0BP+1TMoKaPZl/PVa6q4txmq+actH8tm+4191FrCNEoloDasV0dx7H1AbpmXRkPvD15nPpfjTsWjTfLpYSb1lCY7PlEtjIbQke7oP+adWirrWNYLNFly81RNUOzTPLj1JJ/FcpbtN7XD2U+uROWOu77hIrpXIbDyUhxlCwn6oUkHavtRWagWIQlIAAAA8AKXYUtFESbUbD3UtFESbCloooiKTalooiTlFGwpaKIk5RRsKWiiJNhWLjKHUKQsbpUNiPSs6KIvBFsNuhK5mITDav2ggb/fXuA2Gw6ClooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIiiiiiIooooiKKKKIv/Z"}
 ];
 
 (function(){
@@ -2846,25 +2850,62 @@ const LIVE_SPORTS_SITES = [
   const grid=document.getElementById("liveSports");
   if(!block||!grid) return;
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const sites=LIVE_SPORTS_SITES.filter(s=>s&&/^https?:\/\//i.test(s.url||""));
+  let sites=[];
+
+  // অ্যাডমিন ডাটায় LIVE SPORTS ক্যাটাগরি না থাকলে ডিফল্ট সাইট (শুধু মেমরিতে) বসানো হয়
+  function ensureSites(){
+    if(typeof CENTRAL_DATA_READY==="undefined"||!CENTRAL_DATA_READY) return;
+    if(!Array.isArray(CHANNELS)||!Array.isArray(CATEGORIES)) return;
+    if(CATEGORIES.some(isSiteCategory)) return;
+    CATEGORIES.push(SITES_CATEGORY);
+    if(!CHANNELS.some(isSiteChannel)){
+      LIVE_SPORTS_SITES.forEach(d=>CHANNELS.push({name:d.name,category:SITES_CATEGORY,logo:d.icon||"",url:d.url,source:"",status:"LIVE"}));
+    }
+  }
+  function siteUrl(c){
+    let u=String(c.url||"").trim(); if(!u) return "";
+    if(!/^https?:\/\//i.test(u)) u="https://"+u;
+    try{ return new URL(u).href }catch(e){ return "" }
+  }
+  function logoHtml(c,url){
+    const l=String(c.logo||"").trim();
+    if(/^(https?:|data:image|\/)/i.test(l)) return `<img src="${esc(l)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('🏆'))">`;
+    if(l) return `<span>${esc(l)}</span>`;
+    let host=""; try{host=new URL(url).hostname}catch(e){}
+    return `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" onerror="this.replaceWith(document.createTextNode('🏆'))">`;
+  }
   function renderSports(){
-    // শুধু SPORTS ক্যাটাগরিতে, চ্যানেলের উপরে দেখাবে
+    ensureSites();
     const term=(typeof channelSearchTerm==="string"?channelSearchTerm:"").trim().toLowerCase();
-    const list=sites.filter(s=>!term||String(s.name||"").toLowerCase().includes(term));
-    const show=typeof selectedCategory!=="undefined" && String(selectedCategory).toUpperCase()==="SPORTS" && list.length>0;
+    const list=(Array.isArray(CHANNELS)?CHANNELS:[])
+      .filter(c=>isSiteChannel(c)&&String(c.status||"LIVE").toUpperCase()!=="DEAD")
+      .map(c=>({name:String(c.name||"").trim(),url:siteUrl(c),c}))
+      .filter(x=>x.url&&(!term||x.name.toLowerCase().includes(term)));
+    sites=list;
+    const show=typeof selectedCategory!=="undefined"&&String(selectedCategory).toUpperCase()==="SPORTS"&&list.length>0;
     block.hidden=!show;
     if(!show){grid.innerHTML="";return;}
-    grid.innerHTML=list.map(s=>{
-      let host=""; try{host=new URL(s.url).hostname}catch(e){}
-      const logo=s.icon
-        ? `<span>${esc(s.icon)}</span>`
-        : `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" onerror="this.replaceWith(document.createTextNode('🏆'))">`;
-      return `<div class="channel-card" role="button" tabindex="0" data-i="${sites.indexOf(s)}">
-        <div class="channel-logo">${logo}</div>
-        <div class="channel-name">${esc(s.name||host)}</div>
-        <div class="channel-open">OPEN</div></div>`;
-    }).join("");
+    grid.innerHTML=list.map((x,i)=>`<div class="channel-card" role="button" tabindex="0" data-i="${i}">
+        <div class="channel-logo">${logoHtml(x.c,x.url)}</div>
+        <div class="channel-name">${esc(x.name||"Site")}</div>
+        <div class="channel-open">OPEN</div></div>`).join("");
   }
+
+  // অ্যাডমিন প্যানেলে সাইটের সারিগুলো সাইটের মতো দেখানো
+  function decorateAdmin(){
+    document.querySelectorAll("#adminRows .admin-row").forEach(row=>{
+      const ch=CHANNELS[Number(row.dataset.row)];
+      if(!ch||!isSiteChannel(ch)) return;
+      const ph=(k,t)=>{const el=row.querySelector(`[data-key="${k}"]`);if(el)el.placeholder=t};
+      ph("name","Site name (e.g. Eamin TV)");
+      ph("logo","Logo URL / data image / emoji (খালি = favicon)");
+      ph("url","Site link (https://...)");
+      row.querySelector(".admin-add-backup")?.remove();
+      const src=row.querySelector('[data-key="source"]')?.closest(".admin-field-wrap"); if(src) src.style.display="none";
+      row.classList.add("admin-site-row");
+    });
+  }
+
   // ---- in-page viewer ----
   const viewer=document.getElementById("sportsViewer"),frame=document.getElementById("sportsFrame");
   let viewerOpen=false,pushed=false;
@@ -2874,9 +2915,9 @@ const LIVE_SPORTS_SITES = [
   if(clockStack&&clockHome)clockStack.parentNode.insertBefore(clockHome,clockStack);
   function moveClockIn(){if(clockStack&&slot&&clockHome&&clockHome.parentNode)slot.appendChild(clockStack)}
   function moveClockOut(){if(clockStack&&clockHome&&clockHome.parentNode&&clockStack.parentNode!==clockHome.parentNode)clockHome.parentNode.insertBefore(clockStack,clockHome.nextSibling)}
-  function openViewer(site){
+  function openViewer(url){
     try{const v=document.getElementById("livePlayer");if(v&&!v.paused)v.pause()}catch(e){}
-    frame.src=site.url;
+    frame.src=url;
     moveClockIn();
     viewer.classList.add("open");viewerOpen=true;
     document.body.style.overflow="hidden";
@@ -2901,18 +2942,22 @@ const LIVE_SPORTS_SITES = [
   window.addEventListener("popstate",()=>closeViewer(true));
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeViewer(false)});
   function activate(card){
-    const site=sites[+card.dataset.i];if(!site)return;
-    if(site.embed===false){window.open(site.url,"_blank","noopener,noreferrer");return;}
-    openViewer(site);
+    const x=sites[+card.dataset.i];if(!x)return;
+    openViewer(x.url);
   }
   grid.addEventListener("click",e=>{const c=e.target.closest(".channel-card");if(c)activate(c)});
   grid.addEventListener("keydown",e=>{
     if(e.key!=="Enter"&&e.key!==" ")return;
     const c=e.target.closest(".channel-card");if(c){e.preventDefault();activate(c)}
   });
+
   if(typeof renderChannels==="function"){
     const _rc=renderChannels;
-    window.renderChannels=renderChannels=function(){const r=_rc.apply(this,arguments);try{renderSports()}catch(e){}return r};
+    window.renderChannels=renderChannels=function(){ensureSites();const r=_rc.apply(this,arguments);try{renderSports()}catch(e){}return r};
+  }
+  if(typeof renderAdmin==="function"){
+    const _ra=renderAdmin;
+    window.renderAdmin=renderAdmin=function(){ensureSites();const r=_ra.apply(this,arguments);try{decorateAdmin()}catch(e){}return r};
   }
   try{renderSports()}catch(e){}
 })();
