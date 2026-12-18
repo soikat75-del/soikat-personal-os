@@ -3321,7 +3321,7 @@ function renderDetails(){
 /* ---------- admin rows: mark auto-updated channels ---------- */
 function autoNameSet(){
   var set=Object.create(null);
-  AUTO_UPDATE_CHANNELS.forEach(function(c){set[norm(c.siteName)]=1;(c.alt||[]).forEach(function(a){set[norm(a)]=1;});});
+  AUTO_UPDATE_CHANNELS.forEach(function(c){var lb=SOURCES[c.source]?SOURCES[c.source].label:"";set[norm(c.siteName)]=lb||1;(c.alt||[]).forEach(function(a){set[norm(a)]=lb||1;});});
   return set;
 }
 function markAutoRows(){
@@ -3331,12 +3331,13 @@ function markAutoRows(){
   var rows=host.querySelectorAll(".admin-row");
   for(var i=0;i<rows.length;i++){
     var row=rows[i],inp=row.querySelector('input[data-key="name"]');
-    var isAuto=!!(inp&&set[norm(inp.value)]);
+    var src=inp?set[norm(inp.value)]:null,isAuto=!!src,tip="Auto Update"+(typeof src==="string"?" - from "+src:"");
     row.classList.toggle("aus-auto",isAuto);
     var left=row.querySelector(".admin-left"),badge=row.querySelector(".aus-badge");
+    if(badge)badge.title=tip;
     if(isAuto&&left&&!badge){
       badge=document.createElement("span");badge.className="aus-badge";
-      badge.title="Auto Update";
+      badge.title=tip;
       badge.textContent="\u26A1";
       var nm=left.querySelector(".admin-name");
       left.insertBefore(badge,nm||null);
