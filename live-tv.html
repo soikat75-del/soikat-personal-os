@@ -3175,7 +3175,7 @@ async function fetchPlaylist(url){
 }
 
 /* ---------- stream health probe (ভিডিও + অডিও দুটোই আছে কিনা) ---------- */
-var PROBE_TIMEOUT_MS=15000,PROBE_MAX_PARALLEL=5,OK_TTL=20*60*1000,FAIL_TTL=30*60*1000;
+var PROBE_TIMEOUT_MS=22000,PROBE_MAX_PARALLEL=4,OK_TTL=20*60*1000,FAIL_TTL=30*60*1000;
 var probeActive=0,probeQueue=[];
 function probeSlot(){return new Promise(function(res){if(probeActive<PROBE_MAX_PARALLEL){probeActive++;res();}else probeQueue.push(res);});}
 function probeFree(){var n=probeQueue.shift();if(n)n();else probeActive--;}
@@ -3197,9 +3197,12 @@ function probeStream(rawUrl){
     var video=document.createElement("video");
     video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload="auto";
     video.setAttribute("muted","");video.setAttribute("playsinline","");
-    video.style.cssText="position:fixed;left:-300px;top:0;width:160px;height:90px;opacity:.01;pointer-events:none";
+    // স্ক্রিনের ভেতরেই রাখা হয় (বাইরে রাখলে ব্রাউজার ফ্রেম ডিকোড/পেইন্ট করে না → ভুল "No video (audio only)")
+    video.style.cssText="position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.02;pointer-events:none;z-index:-1";
     document.body.appendChild(video);
-    var hls=null,hasA=false,codecsSeen=false,finished=false,t0=performance.now(),firstFrame=0,timer=null,poll=null;
+    var WATCH_SEC=6; // ঠিক আছে ধরার আগে এতক্ষণ চালিয়ে দেখা হয় (লুপ/রিপিট ধরার জন্য)
+    var hls=null,hasA=false,hasV=false,codecsSeen=false,finished=false,t0=performance.now(),firstFrame=0,timer=null,poll=null;
+    var verdict=null,lastCt=0,backJumps=0,rv=0,fragSeen={},loopWhy="";
     function finish(r){
       if(finished)return;finished=true;
       clearTimeout(timer);clearInterval(poll);
@@ -3210,35 +3213,68 @@ function probeStream(rawUrl){
       resolve(r);
     }
     function frames(){
+      var n=rv;
       try{
         var q=video.getVideoPlaybackQuality&&video.getVideoPlaybackQuality();
-        if(q&&typeof q.totalVideoFrames==="number")return q.totalVideoFrames;
+        if(q&&typeof q.totalVideoFrames==="number")n=Math.max(n,q.totalVideoFrames);
       }catch(e){}
-      if(typeof video.webkitDecodedFrameCount==="number")return video.webkitDecodedFrameCount;
-      return (video.videoWidth>0&&video.currentTime>0)?3:0;
+      if(typeof video.webkitDecodedFrameCount==="number")n=Math.max(n,video.webkitDecodedFrameCount);
+      if(!n&&video.videoWidth>0&&video.currentTime>0)n=3;
+      return n;
     }
-    timer=setTimeout(function(){finish({ok:false,why:video.currentTime>0?"Stalled / no video":"Not loading (timeout)"});},PROBE_TIMEOUT_MS);
+    if(video.requestVideoFrameCallback){
+      var rvcb=function(){rv++;if(!finished)try{video.requestVideoFrameCallback(rvcb);}catch(e){}};
+      try{video.requestVideoFrameCallback(rvcb);}catch(e){}
+    }
+    timer=setTimeout(function(){
+      if(verdict&&verdict.ok){finish(verdict);return;}
+      finish({ok:false,why:video.currentTime>0?"Stalled / no video":"Not loading (timeout)"});
+    },PROBE_TIMEOUT_MS);
     poll=setInterval(function(){
       var ct=video.currentTime||0,vw=video.videoWidth||0,fr=frames();
       if(vw>0&&fr>0&&!firstFrame)firstFrame=performance.now()-t0;
+      // রিপিট/লুপ ধরা: সময় বারবার পিছনে ফিরে গেলে
+      if(lastCt>0&&ct<lastCt-0.5&&!video.seeking)backJumps++;
+      lastCt=ct;
+      if(backJumps>=2||loopWhy){finish({ok:false,why:loopWhy||"Looping (playback jumps back)"});return;}
       var ab=video.webkitAudioDecodedByteCount;
       var audioSeen=hasA||(typeof ab==="number"&&ab>0)||(video.audioTracks&&video.audioTracks.length>0)||video.mozHasAudio===true;
       var audioKnowable=codecsSeen||typeof ab==="number"||!!video.audioTracks||typeof video.mozHasAudio==="boolean";
-      if(ct>=2){
-        if(vw>0&&fr>=3){
-          if(audioSeen||!audioKnowable)finish({ok:true});
-          else if(ct>=4)finish({ok:false,why:"No audio"});
-        }else if(ct>=4){
-          finish({ok:false,why:"No video (audio only)"});
+      if(!verdict&&ct>=2){
+        var videoOk=vw>0&&(fr>=3||(hasV&&ct>=3&&video.readyState>=3));
+        if(videoOk){
+          if(audioSeen||!audioKnowable)verdict={ok:true};
+          else if(ct>=4)verdict={ok:false,why:"No audio"};
+        }else if(codecsSeen&&!hasV&&ct>=4){
+          verdict={ok:false,why:"No video (audio only)"};
+        }else if(ct>=8){
+          verdict={ok:false,why:"No video (audio only)"};
         }
+      }
+      if(verdict){
+        if(!verdict.ok)finish(verdict);
+        else if(ct>=WATCH_SEC)finish(verdict);
       }
     },300);
     try{
       if(window.Hls&&window.Hls.isSupported()&&isM3u8){
-        hls=new Hls({enableWorker:false,lowLatencyMode:false,maxBufferLength:8,maxMaxBufferLength:12,backBufferLength:0,
-          manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:0,levelLoadingTimeOut:8000,levelLoadingMaxRetry:1,
-          fragLoadingTimeOut:10000,fragLoadingMaxRetry:1,capLevelToPlayerSize:true});
-        hls.on(Hls.Events.BUFFER_CODECS,function(e,d){codecsSeen=true;if(d&&(d.audio||d.audiovideo))hasA=true;});
+        // সাইটের আসল প্লেয়ারের মতোই (capLevelToPlayerSize নেই), শুধু বাফার ছোট ও টাইমআউট একটু বেশি
+        hls=new Hls({enableWorker:false,lowLatencyMode:false,maxBufferLength:10,maxMaxBufferLength:15,backBufferLength:0,
+          manifestLoadingTimeOut:15000,manifestLoadingMaxRetry:1,levelLoadingTimeOut:15000,levelLoadingMaxRetry:1,
+          fragLoadingTimeOut:15000,fragLoadingMaxRetry:1});
+        hls.on(Hls.Events.BUFFER_CODECS,function(e,d){
+          codecsSeen=true;
+          if(d&&(d.audio||d.audiovideo))hasA=true;
+          if(d&&(d.video||d.audiovideo))hasV=true;
+        });
+        hls.on(Hls.Events.FRAG_LOADED,function(e,d){
+          try{
+            var f=d&&d.frag;if(!f||f.type!=="main")return;
+            var k=f.url||String(f.sn);
+            fragSeen[k]=(fragSeen[k]||0)+1;
+            if(fragSeen[k]>=3)loopWhy="Looping (same segment repeats)";
+          }catch(x){}
+        });
         hls.on(Hls.Events.MANIFEST_PARSED,function(){var p=video.play();if(p&&p.catch)p.catch(function(){});});
         hls.on(Hls.Events.ERROR,function(e,d){if(d&&d.fatal)finish({ok:false,why:"Stream error: "+(d.details||d.type||"unknown")});});
         hls.loadSource(url);hls.attachMedia(video);
@@ -3253,12 +3289,12 @@ function probeStream(rawUrl){
 var probeImpl=probeStream;
 async function probeCached(url,force,cache){
   var c=cache[url],now=Date.now();
-  if(!force&&c&&((c.ok&&now-c.t<OK_TTL)||(!c.ok&&now-c.t<FAIL_TTL)))return c;
+  if(!force&&c&&c.v===2&&((c.ok&&now-c.t<OK_TTL)||(!c.ok&&now-c.t<FAIL_TTL)))return c;
   await probeSlot();
   var r;
   try{r=await probeImpl(url);}catch(e){r={ok:false,why:String((e&&e.message)||e)};}
   finally{probeFree();}
-  var rec={ok:!!r.ok,why:r.why||"",ms:r.ms||0,t:Date.now()};
+  var rec={ok:!!r.ok,why:r.why||"",ms:r.ms||0,t:Date.now(),v:2};
   cache[url]=rec;
   return rec;
 }
