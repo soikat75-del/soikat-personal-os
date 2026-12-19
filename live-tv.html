@@ -3533,26 +3533,36 @@ async function updateHealth(state,inScope){
   });
 }
 function healthData(){
-  var s=loadState(),h=s.health||{},out={live:[],dead:[],fix:[],has:false},keys=hKeys();
+  var s=loadState(),h=s.health||{},out={live:[],dead:[],fix:[],revive:[],has:false},keys=hKeys();
   keys.forEach(function(k,i){
     if(!k)return;
     var ch=CHANNELS[i],x=h[k],marked=String(ch.status||"LIVE").toUpperCase()==="DEAD";
     if(!x&&!marked)return;
     var e=x?Object.assign({},x):{n:String(ch.name||"").trim(),s:"dead",b:[],c:String(ch.category||"").toUpperCase(),w:"Marked as dead"};
     if(x)out.has=true;
-    e.ix=i;e.marked=marked;e.working=false;
-    if(marked){e.working=!!x&&(x.s==="live"||x.s==="fix");e.s="dead";}
+    e.ix=i;e.marked=marked;
+    // marked dead on the site but the stream works now -> counted by its real state, offered for MARK AS LIVE
+    if(marked&&x&&(x.s==="live"||x.s==="fix"))out.revive.push(e);
+    else if(marked)e.s="dead";
     if(out[e.s])out[e.s].push(e);
   });
-  ["live","dead","fix"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
+  ["live","dead","fix","revive"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
   return out;
+}
+function afterMarkChange(kind){
+  renderAdmin();renderChannels();renderPublicCategories();
+  scheduleAutoSave();
+  renderStats();openHealth(kind);
 }
 function toggleMark(ix,kind){
   var ch=CHANNELS[ix];if(!ch)return;
   ch.status=String(ch.status||"LIVE").toUpperCase()==="DEAD"?"LIVE":"DEAD";
-  renderAdmin();renderChannels();renderPublicCategories();
-  scheduleAutoSave();
-  renderStats();openHealth(kind);
+  afterMarkChange(kind);
+}
+function markAllDead(){
+  var n=0;
+  healthData().dead.forEach(function(x){var ch=CHANNELS[x.ix];if(ch&&!x.marked){ch.status="DEAD";n++;}});
+  if(n)afterMarkChange("dead");
 }
 function openHealth(kind){
   var hd=healthData(),titles={live:"LIVE CHANNELS",dead:"DEAD CHANNELS",fix:"NEED TO FIX"},arr=hd[kind]||[];
@@ -3561,28 +3571,42 @@ function openHealth(kind){
     m=document.createElement("div");m.id="ausHealthModal";m.className="category-manager-modal";
     m.innerHTML='<div class="category-manager"><div class="category-manager-head"><h3 data-t></h3><button type="button" class="admin-close" data-close aria-label="Close">\u00D7</button></div><div class="category-manager-body"><div class="category-list" data-l></div></div></div>';
     m.addEventListener("click",function(e){
-      var mk=e.target.closest&&e.target.closest("[data-aus-mark]");
+      var t=e.target,all=t.closest&&t.closest("[data-aus-markall]");
+      if(all){markAllDead();return;}
+      var mk=t.closest&&t.closest("[data-aus-mark]");
       if(mk){toggleMark(parseInt(mk.getAttribute("data-aus-mark"),10),m.dataset.kind||"dead");return;}
-      if(e.target===m||(e.target.closest&&e.target.closest("[data-close]")))m.classList.remove("show");
+      if(t===m||(t.closest&&t.closest("[data-close]")))m.classList.remove("show");
     });
     document.body.appendChild(m);
   }
   m.dataset.kind=kind;
   var l=m.querySelector("[data-l]"),keep=l.scrollTop;
   m.querySelector("[data-t]").textContent=titles[kind]+" ("+arr.length+")";
-  l.innerHTML=arr.length?arr.map(function(x){
-    var sub=x.c?'<div class="aus-sub">'+esc(x.c)+'</div>':"",note="",right="";
+  function item(x){
+    var sub=x.c?'<div class="aus-sub">'+esc(x.c)+(kind==="live"&&x.marked?" \u00B7 MARKED DEAD":"")+'</div>':"",note="",right="";
     if(kind==="dead"){
-      if(x.marked&&x.working)note='<div class="aus-ok">\u2705 WORKING NOW</div>';
-      else if(x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
+      if(x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
       right='<button type="button" class="aus-mark '+(x.marked?"live":"dead")+'" data-aus-mark="'+x.ix+'">'+(x.marked?"MARK AS LIVE":"MARK AS DEAD")+'</button>';
     }else{
       if(kind==="fix"&&x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
       right='<span class="aus-hb">'+esc(kind==="fix"&&x.b&&x.b.length?"Backup "+x.b.join(", ")+" working":(x.c||""))+'</span>';
-      if(kind!=="live")sub="";
+      if(kind==="fix")sub="";
     }
     return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+sub+note+'</div>'+right+'</div>';
-  }).join(""):'<div class="admin-empty">No channels here.</div>';
+  }
+  var html="";
+  if(kind==="dead"){
+    var unmarked=arr.filter(function(x){return !x.marked;}).length;
+    if(unmarked)html+='<button type="button" class="aus-markall" data-aus-markall>MARK ALL AS DEAD ('+unmarked+')</button>';
+    html+=arr.length?arr.map(item).join(""):'<div class="admin-empty">No dead channels.</div>';
+    if(hd.revive.length){
+      html+='<div class="aus-sect">\u2705 NOW WORKING \u2014 STILL MARKED DEAD ('+hd.revive.length+')</div>'
+        +hd.revive.map(function(x){
+          return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+(x.c?'<div class="aus-sub">'+esc(x.c)+'</div>':'')+'<div class="aus-ok">\u2705 WORKING NOW</div></div><button type="button" class="aus-mark live" data-aus-mark="'+x.ix+'">MARK AS LIVE</button></div>';
+        }).join("");
+    }
+  }else html=arr.length?arr.map(item).join(""):'<div class="admin-empty">No channels here.</div>';
+  l.innerHTML=html;
   m.classList.add("show");
   l.scrollTop=keep;
 }
@@ -4014,6 +4038,9 @@ function injectStyle(){
   +".aus-mark.dead{border:1px solid #6b3038;background:#35151a;color:#ff9aa2}"
   +".aus-mark.live{border:1px solid #1f7a4d;background:rgba(46,204,113,.12);color:#54d99a}"
   +".aus-mark:hover{filter:brightness(1.2)}"
+  +".aus-markall{height:34px;border:1px solid #6b3038;border-radius:9px;background:#35151a;color:#ff9aa2;font-size:11px;font-weight:800;letter-spacing:.05em;cursor:pointer;font-family:inherit}"
+  +".aus-markall:hover{filter:brightness(1.2)}"
+  +".aus-sect{margin-top:8px;padding:2px 2px 0;color:#54d99a;font-size:11px;font-weight:800;letter-spacing:.05em}"
   +".aus-why{margin-top:2px;color:#ff9aa2;font-size:10px;font-weight:600;white-space:normal;line-height:1.3}"
   +".update-cat-btn{height:24px;padding:0 8px;border:1px solid #31547e;border-radius:7px;background:#0b1b2e;color:#cfe0ff;font-size:9px;font-weight:800;letter-spacing:.05em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;font-family:inherit}"
   +".update-cat-btn:hover:not(:disabled){border-color:#5e8fff;color:#fff}"
