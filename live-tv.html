@@ -1292,12 +1292,13 @@ let favoriteChannels = new Set();
 let currentlyPlayingKey = "";
 
 function channelFavoriteKey(channel){
-  return String(channel?.name || "") + "||" + String(channel?.url || "");
+  return String(channel?.name || "").trim().toLowerCase();
 }
 function loadFavorites(){
   try{
     const saved=JSON.parse(localStorage.getItem(FAVORITES_KEY)||"[]");
-    favoriteChannels=new Set(Array.isArray(saved)?saved:[]);
+    favoriteChannels=new Set((Array.isArray(saved)?saved:[]).map(k=>String(k).split("||")[0].trim().toLowerCase()).filter(Boolean));
+    saveFavorites();
   }catch(e){favoriteChannels=new Set()}
 }
 function saveFavorites(){
@@ -3532,11 +3533,26 @@ async function updateHealth(state,inScope){
   });
 }
 function healthData(){
-  var s=loadState(),h=s.health||{},valid=Object.create(null),out={live:[],dead:[],fix:[],has:false};
-  hKeys().forEach(function(k){if(k)valid[k]=1;});
-  Object.keys(h).forEach(function(k){var x=h[k];if(!x||!valid[k]||!out[x.s])return;out[x.s].push(x);out.has=true;});
+  var s=loadState(),h=s.health||{},out={live:[],dead:[],fix:[],has:false},keys=hKeys();
+  keys.forEach(function(k,i){
+    if(!k)return;
+    var ch=CHANNELS[i],x=h[k],marked=String(ch.status||"LIVE").toUpperCase()==="DEAD";
+    if(!x&&!marked)return;
+    var e=x?Object.assign({},x):{n:String(ch.name||"").trim(),s:"dead",b:[],c:String(ch.category||"").toUpperCase(),w:"Marked as dead"};
+    if(x)out.has=true;
+    e.ix=i;e.marked=marked;e.working=false;
+    if(marked){e.working=!!x&&(x.s==="live"||x.s==="fix");e.s="dead";}
+    if(out[e.s])out[e.s].push(e);
+  });
   ["live","dead","fix"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
   return out;
+}
+function toggleMark(ix,kind){
+  var ch=CHANNELS[ix];if(!ch)return;
+  ch.status=String(ch.status||"LIVE").toUpperCase()==="DEAD"?"LIVE":"DEAD";
+  renderAdmin();renderChannels();renderPublicCategories();
+  scheduleAutoSave();
+  renderStats();openHealth(kind);
 }
 function openHealth(kind){
   var hd=healthData(),titles={live:"LIVE CHANNELS",dead:"DEAD CHANNELS",fix:"NEED TO FIX"},arr=hd[kind]||[];
@@ -3544,15 +3560,31 @@ function openHealth(kind){
   if(!m){
     m=document.createElement("div");m.id="ausHealthModal";m.className="category-manager-modal";
     m.innerHTML='<div class="category-manager"><div class="category-manager-head"><h3 data-t></h3><button type="button" class="admin-close" data-close aria-label="Close">\u00D7</button></div><div class="category-manager-body"><div class="category-list" data-l></div></div></div>';
-    m.addEventListener("click",function(e){if(e.target===m||(e.target.closest&&e.target.closest("[data-close]")))m.classList.remove("show");});
+    m.addEventListener("click",function(e){
+      var mk=e.target.closest&&e.target.closest("[data-aus-mark]");
+      if(mk){toggleMark(parseInt(mk.getAttribute("data-aus-mark"),10),m.dataset.kind||"dead");return;}
+      if(e.target===m||(e.target.closest&&e.target.closest("[data-close]")))m.classList.remove("show");
+    });
     document.body.appendChild(m);
   }
+  m.dataset.kind=kind;
+  var l=m.querySelector("[data-l]"),keep=l.scrollTop;
   m.querySelector("[data-t]").textContent=titles[kind]+" ("+arr.length+")";
-  m.querySelector("[data-l]").innerHTML=arr.length?arr.map(function(x){
-    var side=(kind==="fix"&&x.b&&x.b.length)?"Backup "+x.b.join(", ")+" working":(x.c||"");
-    return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+(x.w&&kind!=="live"?'<div class="aus-why">'+esc(x.w)+'</div>':'')+'</div><span class="aus-hb">'+esc(side)+'</span></div>';
+  l.innerHTML=arr.length?arr.map(function(x){
+    var sub=x.c?'<div class="aus-sub">'+esc(x.c)+'</div>':"",note="",right="";
+    if(kind==="dead"){
+      if(x.marked&&x.working)note='<div class="aus-ok">\u2705 WORKING NOW</div>';
+      else if(x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
+      right='<button type="button" class="aus-mark '+(x.marked?"live":"dead")+'" data-aus-mark="'+x.ix+'">'+(x.marked?"MARK AS LIVE":"MARK AS DEAD")+'</button>';
+    }else{
+      if(kind==="fix"&&x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
+      right='<span class="aus-hb">'+esc(kind==="fix"&&x.b&&x.b.length?"Backup "+x.b.join(", ")+" working":(x.c||""))+'</span>';
+      if(kind!=="live")sub="";
+    }
+    return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+sub+note+'</div>'+right+'</div>';
   }).join(""):'<div class="admin-empty">No channels here.</div>';
   m.classList.add("show");
+  l.scrollTop=keep;
 }
 
 /* ---------- user panel: update only the selected category ---------- */
@@ -3975,6 +4007,13 @@ function injectStyle(){
   +"@media(max-width:600px){.admin-head{padding:8px 12px}.admin-head .aus-stats{gap:3px}.admin-head .aus-stat{height:21px;padding:0 4px;gap:3px}.admin-head .aus-stat b{font-size:11px}.admin-head .aus-stat span{font-size:8px}}"
   +"#ausHealthModal .category-list{scrollbar-width:none;-ms-overflow-style:none}"
   +"#ausHealthModal .category-list::-webkit-scrollbar{display:none;width:0;height:0}"
+  +"#ausHealthModal .category-item{padding-top:6px;padding-bottom:6px}"
+  +".aus-sub{margin-top:2px;color:#7f9ac0;font-size:10px;font-weight:700;letter-spacing:.04em}"
+  +".aus-ok{margin-top:2px;color:#54d99a;font-size:10px;font-weight:800}"
+  +".aus-mark{flex:0 0 auto;height:28px;padding:0 10px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.04em;cursor:pointer;white-space:nowrap;font-family:inherit}"
+  +".aus-mark.dead{border:1px solid #6b3038;background:#35151a;color:#ff9aa2}"
+  +".aus-mark.live{border:1px solid #1f7a4d;background:rgba(46,204,113,.12);color:#54d99a}"
+  +".aus-mark:hover{filter:brightness(1.2)}"
   +".aus-why{margin-top:2px;color:#ff9aa2;font-size:10px;font-weight:600;white-space:normal;line-height:1.3}"
   +".update-cat-btn{height:24px;padding:0 8px;border:1px solid #31547e;border-radius:7px;background:#0b1b2e;color:#cfe0ff;font-size:9px;font-weight:800;letter-spacing:.05em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;font-family:inherit}"
   +".update-cat-btn:hover:not(:disabled){border-color:#5e8fff;color:#fff}"
