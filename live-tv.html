@@ -1207,7 +1207,7 @@ if ('serviceWorker' in navigator) {
       <div class="section-title">🏆 LIVE SPORTS</div>
       <div id="liveSports" class="channels" style="margin-bottom:26px"></div>
     </div>
-    <div class="section-title">CHANNELS</div>
+    <div class="channels-title-row"><div class="section-title">CHANNELS</div><button type="button" id="updateCategoryBtn" class="update-cat-btn" hidden>🔄 UPDATE CATEGORY</button></div>
     <div id="channels" class="channels"></div>
   </section>
 </main>
@@ -3108,6 +3108,7 @@ var AUTO_UPDATE_CHANNELS=[
 var CARD_VISIBLE_MS=6500;
 var STATE_KEY="SOIKAT_AUTO_URL_SYNC_V2";
 var busy=false,detailsOpen=false,cardTimer=null,flash=null,progress=null,busyIdx=-1,busyB=false,rowStat={},autoExtra={},autoBSet={},grpOpen={changed:true,other:true};
+var busyCat="",catFlash=null,catFlashTimer=null;
 
 function norm(s){return String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase();}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
@@ -3479,19 +3480,113 @@ function friendly(w){
 }
 var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined))?$/;
 
+/* ---------- health: LIVE / DEAD / NEED TO FIX ---------- */
+async function updateHealth(state,inScope){
+  state.health=state.health||{};
+  var scope=[];
+  CHANNELS.forEach(function(ch){if(!ch||skipCh(ch)||!inScope(ch))return;if(!String(ch.name||"").trim())return;scope.push(ch);});
+  var seen=Object.create(null),bj=[];
+  scope.forEach(function(ch){
+    var u=String(ch.url||"").trim(),pr=state.probe[u];
+    if(u&&pr&&pr.ok)return;
+    (Array.isArray(ch.backups)?ch.backups:[]).forEach(function(b){
+      var bu=String((b&&b.url)||"").trim();
+      if(bu&&!seen[bu]){seen[bu]=1;bj.push(bu);}
+    });
+  });
+  if(bj.length){
+    progress=null;renderHeader();
+    await mapPool(bj,8,async function(u){try{await probeCached(u,false,state.probe);}catch(e){}});
+  }
+  scope.forEach(function(ch){
+    var nm=String(ch.name||"").trim(),u=String(ch.url||"").trim(),pr=u?state.probe[u]:null,st="",fixB=[];
+    if(u&&pr&&pr.ok)st="live";
+    else if(!u||(pr&&!pr.ok)){
+      (Array.isArray(ch.backups)?ch.backups:[]).forEach(function(b,bi){
+        var bu=String((b&&b.url)||"").trim(),bp=bu?state.probe[bu]:null;
+        if(bp&&bp.ok)fixB.push(bi+1);
+      });
+      st=fixB.length?"fix":"dead";
+    }else return;
+    state.health[norm(nm)]={n:nm,s:st,b:fixB,c:String(ch.category||"").toUpperCase()};
+  });
+}
+function healthData(){
+  var s=loadState(),h=s.health||{},valid=Object.create(null),out={live:[],dead:[],fix:[],has:false};
+  CHANNELS.forEach(function(ch){if(ch&&!skipCh(ch)){var k=norm(ch.name);if(k)valid[k]=1;}});
+  Object.keys(h).forEach(function(k){var x=h[k];if(!x||!valid[k]||!out[x.s])return;out[x.s].push(x);out.has=true;});
+  ["live","dead","fix"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
+  return out;
+}
+function openHealth(kind){
+  var hd=healthData(),titles={live:"LIVE CHANNELS",dead:"DEAD CHANNELS",fix:"NEED TO FIX"},arr=hd[kind]||[];
+  var m=document.getElementById("ausHealthModal");
+  if(!m){
+    m=document.createElement("div");m.id="ausHealthModal";m.className="category-manager-modal";
+    m.innerHTML='<div class="category-manager"><div class="category-manager-head"><h3 data-t></h3><button type="button" class="admin-close" data-close aria-label="Close">\u00D7</button></div><div class="category-manager-body"><div class="category-list" data-l></div></div></div>';
+    m.addEventListener("click",function(e){if(e.target===m||(e.target.closest&&e.target.closest("[data-close]")))m.classList.remove("show");});
+    document.body.appendChild(m);
+  }
+  m.querySelector("[data-t]").textContent=titles[kind]+" ("+arr.length+")";
+  m.querySelector("[data-l]").innerHTML=arr.length?arr.map(function(x){
+    var side=(kind==="fix"&&x.b&&x.b.length)?"Backup "+x.b.join(", ")+" working":(x.c||"");
+    return '<div class="category-item"><span>'+esc(x.n)+'</span><span class="aus-hb">'+esc(side)+'</span></div>';
+  }).join(""):'<div class="admin-empty">No channels here.</div>';
+  m.classList.add("show");
+}
+
+/* ---------- user panel: update only the selected category ---------- */
+async function publicApply(diffs){
+  if(!diffs.length)return;
+  var f=await apiJsonp({action:"get"});
+  if(!f||!f.ok||!Array.isArray(f.channels))throw new Error("Could not load latest data, nothing saved");
+  var F=f.channels,applied=0;
+  diffs.forEach(function(d){
+    for(var i=0;i<F.length;i++){
+      var c=F[i];if(norm(c.name)!==norm(d.name))continue;
+      if(d.slot==="main"){
+        if(String(c.url||"").trim()===d.from){c.url=d.url;c.source=d.source;applied++;}
+      }else{
+        var b=Array.isArray(c.backups)?c.backups[0]:null;
+        if(b&&String(b.url||"").trim()===d.from){b.url=d.url;b.source=d.source;applied++;}
+      }
+      break;
+    }
+  });
+  if(!applied)return;
+  var next=F.map(function(c){return Object.assign({},c,{backups:(c.backups||[]).map(function(b){return Object.assign({},b);})});});
+  await saveCentralPost({action:"save",channels:next,categories:Array.isArray(f.categories)?f.categories:CATEGORIES});
+  if(adminEditVersion===0){
+    CHANNELS=next;if(Array.isArray(f.categories))CATEGORIES=f.categories;
+    saveLocalCentralData();renderChannels();renderPublicCategories();
+  }
+}
+function catEligible(c){c=String(c||"").toUpperCase();return !!c&&c!=="ALL"&&c!=="FAVORITES"&&c!=="MY RECORDINGS"&&!isSiteCategory(c);}
+function renderCatBtn(){
+  var b=document.getElementById("updateCategoryBtn");if(!b)return;
+  var cat=String(typeof selectedCategory==="string"?selectedCategory:"").toUpperCase();
+  var show=catEligible(cat);
+  b.hidden=!show;if(!show)return;
+  if(busy&&busyCat){b.disabled=true;b.innerHTML='<span class="aus-dspin"></span>UPDATING'+(progress&&progress.total?" "+progress.done+"/"+progress.total:"\u2026");}
+  else if(catFlash){b.disabled=false;b.textContent=catFlash.text;}
+  else{b.disabled=!!(busy||pubBusy);b.innerHTML="\uD83D\uDD04 UPDATE CATEGORY";}
+}
+
 /* ---------- main check + update ---------- */
 async function run(reason,only){
   if(busy)return;
   if(typeof autoSaveBusy!=="undefined"&&autoSaveBusy){setTimeout(function(){run(reason,only);},3000);return;}
   var single=!!(only&&typeof only.idx==="number"),isB=single&&!!only.backup;
+  var catOnly=(only&&only.category)?String(only.category).toUpperCase():"";var partial=single||!!catOnly,needPub=false;
+  function inCat(c){return !catOnly||String((c&&c.category)||"").toUpperCase()===catOnly;}
   var rowKey="";
   if(single){
     var rn=norm((CHANNELS[only.idx]&&CHANNELS[only.idx].name)||"");
     if(rn){rowKey=(isB?"b|":"")+rn;rowStat[rowKey]={k:"run",text:"\u23F3 Checking"+(isB?" Backup 1":" this channel")+"\u2026"};}
   }
-  clearTimeout(cardTimer);flash=null;progress=null;busy=true;busyIdx=single?only.idx:-1;busyB=isB;renderHeader();
+  clearTimeout(cardTimer);flash=null;progress=null;busy=true;busyIdx=single?only.idx:-1;busyB=isB;busyCat=catOnly;catFlash=null;renderHeader();
   var state=loadState(),now=Date.now(),errors=[],warns=[],anyChange=false,changedCount=0,focusName="";
-  var results=single?(state.channels||{}):{};
+  var results=partial?(state.channels||{}):{};
   state.confirmed=state.confirmed||{};confirmedRef=state.confirmed;
   try{
     var keys=Object.keys(SOURCES),parsed={};
@@ -3525,11 +3620,11 @@ async function run(reason,only){
     state.adopted=state.adopted||{};
     AUTO_UPDATE_CHANNELS.forEach(function(cfg){
       var ix=findIdx(cfg);
-      if(ix<0){if(!single)results[cfg.siteName]={r:"other",why:"Not found on site"};return;}
+      if(ix<0){if(!partial)results[cfg.siteName]={r:"other",why:"Not found on site"};return;}
       if(!explicit[ix])explicit[ix]=cfg;
     });
     CHANNELS.forEach(function(ch,ix){
-      var ex=explicit[ix];
+      if(!inCat(ch))return;var ex=explicit[ix];
       if(!ex&&skipCh(ch))return;
       var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null;
       var mOwn=slotOwned(ch.url,ch.source,parsed);
@@ -3542,7 +3637,7 @@ async function run(reason,only){
         if(!bOwn){autoMap[ix]=ex;return;} // অটো-আপডেট স্ট্রিম কোথাও নেই → তালিকা অনুযায়ী মেইনে
         // মেইনে অন্য (ম্যানুয়াল) স্ট্রিম, অটো-আপডেট স্ট্রিম Backup 1 এ
         var ak=norm(ch.name);
-        if(ex.adopt&&!state.adopted[ak]&&(!single||(!isB&&ix===only.idx)||(isB&&ix===only.idx))&&b0){
+        if(ex.adopt&&!catOnly&&!state.adopted[ak]&&(!single||(!isB&&ix===only.idx)||(isB&&ix===only.idx))&&b0){
           // একবার: Backup 1 কে মেইনে আনা (🔝 বাটনের মতোই; আগের মেইন Backup 1 এ নেমে যায়, কিছু হারায় না)
           var old={url:ch.url||"",source:ch.source||"",status:ch.status||"LIVE"};
           ch.url=b0.url||"";ch.source=b0.source||"";ch.status=b0.status||"LIVE";
@@ -3574,7 +3669,7 @@ async function run(reason,only){
       if(single)focusName=nm;
       if(!parsed[cfg.source]){results[nm]={r:"other",why:SOURCES[cfg.source].label+" playlist unavailable"};return;}
       var cur=String(ch.url||"").trim();
-      var pl={kind:"main",cfg:cfg,idx:ix,name:ch.name,cur:cur,cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
+      var pl={kind:"main",cfg:cfg,idx:ix,name:ch.name,cur:cur,curSrc:String(ch.source||""),fromL:(srcByLabel(ch.source)?SOURCES[srcByLabel(ch.source)].label:(playlistOfUrl(parsed,cur)||"")),cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
       if(!pl.cands.length){results[nm]={r:"other",why:"Not found in any playlist"};return;}
       plan.push(pl);jobs.push({t:"auto",p:pl});
     });
@@ -3583,7 +3678,7 @@ async function run(reason,only){
     CHANNELS.forEach(function(ch,ix){
       if(autoMap[ix]||skipCh(ch))return;
       var nm=String(ch.name||"").trim();if(!nm)return;
-      var cfgB={siteName:nm,playlistName:nm};
+      if(!inCat(ch))return;var cfgB={siteName:nm,playlistName:nm};
       var mainUrl=String(ch.url||"").trim();
       var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null;
       if(!b0)return; // Backup 1 না থাকলে কখনো নতুন বানানো হয় না
@@ -3597,7 +3692,7 @@ async function run(reason,only){
       autoB[norm(nm)]=1;
       if(single&&!(isB&&ix===only.idx))return;
       if(single)focusName=nm+" (Backup 1)";
-      var pl={kind:"b1",cfg:{source:"ayna"},idx:ix,name:ch.name,mainUrl:mainUrl,cur:curB,cands:cands,win:null,fails:[]};
+      var pl={kind:"b1",cfg:{source:"ayna"},idx:ix,name:ch.name,mainUrl:mainUrl,cur:curB,curSrc:String(b0.source||""),fromL:(srcByLabel(b0.source)?SOURCES[srcByLabel(b0.source)].label:(playlistOfUrl(parsed,curB)||"")),cands:cands,win:null,fails:[]};
       bplan.push(pl);jobs.push({t:"auto",p:pl});
     });
 
@@ -3609,14 +3704,18 @@ async function run(reason,only){
       bplan.forEach(function(pl){usedKeys[pl.name+" (Backup 1)"]=1;});
       CHANNELS.forEach(function(ch,ix){
         if(autoMap[ix]||skipCh(ch))return;
-        var u=String(ch.url||"").trim(),nm=String(ch.name||("Channel "+(ix+1)));
+        if(!inCat(ch))return;var u=String(ch.url||"").trim(),nm=String(ch.name||("Channel "+(ix+1)));
         var key=nm;if(usedKeys[key])key=nm+" ("+(ix+1)+")";usedKeys[key]=1;
         if(!u){results[key]={r:"other",why:"Empty stream URL, nothing to check"};return;}
-        var cj={key:key,url:u,res:null};checks.push(cj);jobs.push({t:"check",c:cj});
+        var cj={key:key,url:u,idx:ix,res:null};checks.push(cj);jobs.push({t:"check",c:cj});
       });
     }
 
-    progress={done:0,total:jobs.length};renderHeader();
+    var rem={},ptotal=0,pdone=0;
+    jobs.forEach(function(j){var jx=j.t==="auto"?j.p.idx:j.c.idx;rem[jx]=(rem[jx]||0)+1;});
+    if(single){ptotal=1;}
+    else{CHANNELS.forEach(function(ch,cx){if(!ch||skipCh(ch)||!inCat(ch))return;ptotal++;if(!rem[cx])pdone++;});}
+    progress={done:pdone,total:Math.max(ptotal,1)};renderHeader();
     await mapPool(jobs,8,async function(j){
       try{
         if(j.t==="auto")await resolveChannel(j.p,{canProbe:canProbe,force:force,cache:state.probe});
@@ -3626,7 +3725,9 @@ async function run(reason,only){
         if(j.t==="auto"){j.p.win=null;j.p.err=String((e&&e.message)||e);}
         else j.c.res={ok:false,why:"Check error: "+String((e&&e.message)||e)};
       }
-      progress.done++;renderHeader();
+      var jx2=j.t==="auto"?j.p.idx:j.c.idx;
+      if(--rem[jx2]===0)progress.done=Math.min(progress.done+1,progress.total);
+      renderHeader();
     });
 
     checks.forEach(function(cj){
@@ -3665,7 +3766,7 @@ async function run(reason,only){
         ch.source=label;srcChanged.push(i);
       }
       var pc=(w.src==="current")?state.probe[pl.cur]:null,isConf=!!(pc&&pc.confirmed);
-      results[nm]={r:changed?"changed":"unchanged",route:label,conf:isConf?1:0,cu:isConf?pl.cur:""};
+      results[nm]={r:changed?"changed":"unchanged",route:label,from:pl.fromL||"",conf:isConf?1:0,cu:isConf?pl.cur:""};
     });
     urlChanged.forEach(function(i){
       var inp=document.querySelector('#adminRows .admin-row[data-row="'+i+'"] input[data-key="url"]');
@@ -3703,13 +3804,22 @@ async function run(reason,only){
       }
       var bb=ch.backups&&ch.backups[0];
       if(label&&bb&&String(bb.source||"")!==label){bb.source=label;bTouched=true;}
-      results[nm]={r:changed?"changed":"unchanged",route:label};
+      results[nm]={r:changed?"changed":"unchanged",route:label,from:pl.fromL||""};
     });
     if(bTouched){renderAdmin();}
     changedCount+=bChanged;
     if(urlChanged.length||srcChanged.length||bTouched){
       anyChange=true;if(urlChanged.length||bChanged)state.lastChange=now;
-      scheduleAutoSave(); // বিদ্যমান Auto Save
+      if(catOnly)needPub=true;else scheduleAutoSave(); // বিদ্যমান Auto Save
+    }
+    if(canProbe&&!single){try{await updateHealth(state,inCat);}catch(e){}}
+    if(catOnly&&needPub){
+      var dfs=[];
+      plan.forEach(function(pl){var ch=CHANNELS[pl.idx];if(!ch||norm(ch.name)!==norm(pl.name))return;
+        if(String(ch.url||"").trim()!==pl.cur||String(ch.source||"")!==pl.curSrc)dfs.push({name:pl.name,slot:"main",from:pl.cur,url:String(ch.url||"").trim(),source:String(ch.source||"")});});
+      bplan.forEach(function(pl){var ch=CHANNELS[pl.idx],b=ch&&ch.backups&&ch.backups[0];if(!b||norm(ch.name)!==norm(pl.name))return;
+        if(String(b.url||"").trim()!==pl.cur||String(b.source||"")!==pl.curSrc)dfs.push({name:pl.name,slot:"b1",from:pl.cur,url:String(b.url||"").trim(),source:String(b.source||"")});});
+      await publicApply(dfs);
     }
     var pk=Object.keys(state.probe).filter(function(u){return now-state.probe[u].t<864e5;});
     pk.sort(function(a,b){return state.probe[b].t-state.probe[a].t;});
@@ -3720,17 +3830,22 @@ async function run(reason,only){
     state.confirmed=nc;confirmedRef=nc;
     state.channels=results;
     var complete=!!(parsed.ayna&&parsed.jago);
-    if(!complete)state.auto=Object.assign({},state.auto||{},extraAuto);else state.auto=extraAuto;
-    if(!complete)state.autoB=Object.assign({},state.autoB||{},autoB);else state.autoB=autoB;
+    if(!complete||catOnly)state.auto=Object.assign({},state.auto||{},extraAuto);else state.auto=extraAuto;
+    if(!complete||catOnly)state.autoB=Object.assign({},state.autoB||{},autoB);else state.autoB=autoB;
     autoExtra=state.auto;autoBSet=state.autoB;
     Object.keys(parsed).forEach(function(k){state.stamps[k]=parsed[k].stamp;});
-    if(!single){state.lastCheck=now;state.changedCount=changedCount;}
+    if(!single&&!catOnly){state.lastCheck=now;state.changedCount=changedCount;}
   }catch(e){
     errors.push((e&&e.message)||String(e));
   }
   state.errors=errors.concat(warns.map(function(w){return w+" (optional)";}));
   saveState(state);
-  progress=null;busy=false;busyIdx=-1;busyB=false;
+  progress=null;busy=false;busyIdx=-1;busyB=false;busyCat="";
+  if(catOnly){
+    var fN=(plan||[]).concat(bplan||[]).filter(function(p){return !p.win;}).length;
+    catFlash={text:errors.length?"\u274C UPDATE FAILED":("\u2705 "+(changedCount?changedCount+" UPDATED":"ALL UP TO DATE")+(fN?" \u00B7 "+fN+" NO LINK":""))};
+    clearTimeout(catFlashTimer);catFlashTimer=setTimeout(function(){catFlash=null;renderCatBtn();},6000);
+  }
   renderHeader();renderDetails();
   if(single){
     var rr=results[focusName]||{},ok=!errors.length,txt;
@@ -3822,6 +3937,23 @@ function injectStyle(){
   +"#adminRows .aus-rowstat.run{border-color:#31547e;color:#9db8dc}"
   +"@keyframes ausPulse{50%{opacity:.25}}"
   +"@keyframes ausSpin{to{transform:rotate(360deg)}}"
+  +"@keyframes ausStep{to{transform:rotate(360deg)}}"
+  +".aus-dspin{display:inline-block;width:11px;height:11px;margin-right:6px;border:2px dotted currentColor;border-radius:50%;vertical-align:-1px;box-sizing:border-box;animation:ausStep .8s steps(8) infinite}"
+  +"#autoUrlSyncInfo .aus-stats{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 0}"
+  +"#autoUrlSyncInfo .aus-stat{display:inline-flex;flex-direction:row;align-items:center;gap:6px;padding:3px 10px;border:1px solid #29476e;border-radius:999px;line-height:1.2;background:#0b1b2e;color:#dfeaff;cursor:pointer;font-family:inherit}"
+  +"#autoUrlSyncInfo .aus-stat:hover{border-color:#5e8fff;background:#102845}"
+  +"#autoUrlSyncInfo .aus-stat b{font-size:13px;line-height:1.1;font-variant-numeric:tabular-nums}"
+  +"#autoUrlSyncInfo .aus-stat span{font-size:9px;font-weight:800;letter-spacing:.06em}"
+  +"#autoUrlSyncInfo .aus-stat.live b{color:#54d99a}"
+  +"#autoUrlSyncInfo .aus-stat.dead b{color:#ff7474}"
+  +"#autoUrlSyncInfo .aus-stat.fix b{color:#ffd36e}"
+  +".aus-hb{color:#8fa8d0;font-size:11px;font-weight:600;white-space:nowrap}"
+  +".channels-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}"
+  +".channels-title-row .section-title{margin:0}"
+  +".update-cat-btn{height:32px;padding:0 12px;border:1px solid #31547e;border-radius:9px;background:#0b1b2e;color:#cfe0ff;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;font-family:inherit}"
+  +".update-cat-btn:hover:not(:disabled){border-color:#5e8fff;color:#fff}"
+  +".update-cat-btn:disabled{opacity:.8;cursor:wait}"
+  +".update-cat-btn[hidden]{display:none}"
   +"@keyframes ausIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}"
   +"@keyframes ausOut{to{opacity:0;transform:translateY(-6px);}}";
   document.head.appendChild(st);
@@ -3835,12 +3967,15 @@ function ensureBox(){
   box=document.createElement("div");box.id="autoUrlSyncInfo";
   box.innerHTML='<div class="aus-top"><button type="button" class="aus-run" data-aus-run></button>'
     +'<div class="aus-right"><span class="aus-last"></span><button type="button" class="aus-toggle" data-aus-toggle></button></div></div>'
+    +'<div class="aus-stats" data-aus-stats></div>'
     +'<div class="aus-details" style="display:none"></div>';
   rows.parentNode.insertBefore(box,rows);
   box.addEventListener("click",function(e){
     var t=e.target;if(!t||!t.closest)return;
     if(t.closest("[data-aus-run]")){run("manual");return;}
     if(t.closest("[data-aus-toggle]")){detailsOpen=!detailsOpen;renderHeader();renderDetails();}
+    var hb=t.closest("[data-aus-health]");
+    if(hb){openHealth(hb.getAttribute("data-aus-health"));return;}
     var cf=t.closest(".aus-confirm");
     if(cf){e.preventDefault();confirmChannel(cf.getAttribute("data-key"),cf.getAttribute("data-undo")==="1");}
   });
@@ -3850,13 +3985,18 @@ function ensureBox(){
   },true);
   return box;
 }
-function renderHeader(){
+function renderStats(){
+  var box=document.getElementById("autoUrlSyncInfo"),el=box&&box.querySelector("[data-aus-stats]");if(!el)return;
+  var hd=healthData();
+  el.innerHTML=[["live","LIVE"],["dead","DEAD"],["fix","NEED TO FIX"]].map(function(x){return '<button type="button" class="aus-stat '+x[0]+'" data-aus-health="'+x[0]+'"><b>'+(hd.has?hd[x[0]].length:"\u2014")+'</b><span>'+x[1]+'</span></button>';}).join("");
+}
+function renderHeader(){try{renderCatBtn();}catch(e){}
   var box=ensureBox();if(!box)return;
   markAutoRows();
   var s=loadState();
   var b=box.querySelector("[data-aus-run]");
   b.disabled=busy;
-  b.innerHTML=busy?'<span class="aus-spin">\uD83D\uDD04</span> UPDATING\u2026':'\uD83D\uDD04 UPDATE AUTOMATICALLY';
+  b.innerHTML=busy?'<span class="aus-dspin"></span>UPDATING\u2026':'\uD83D\uDD04 UPDATE AUTOMATICALLY';
   var last=box.querySelector(".aus-last");
   if(busy&&progress&&progress.total){
     last.innerHTML='Checking streams: <b class="v">'+progress.done+'/'+progress.total+'</b>';
@@ -3866,6 +4006,7 @@ function renderHeader(){
     last.innerHTML='Last Update: <b class="v">'+esc(fmtShort(s.lastCheck))+'</b>'
       +(s.lastCheck&&typeof s.changedCount==="number"?' <span style="color:#7f9ac0">(Changed '+s.changedCount+')</span>':'');
   }
+  renderStats();
   box.querySelector("[data-aus-toggle]").textContent=detailsOpen?"Details \u25B4":"Details \u25BE";
 }
 function showCard(ok,state,text){
@@ -3893,22 +4034,22 @@ function renderDetails(){
   Object.keys(s.channels||{}).forEach(function(n){
     var r=s.channels[n];if(!r)return;
     var gk=(r.r==="failed")?"other":(g[r.r]?r.r:"other");
-    g[gk].push({n:n,why:r.why,route:r.route,cu:r.cu,conf:r.conf,failed:r.r==="failed"});
+    g[gk].push({n:n,why:r.why,route:r.route,from:r.from,cu:r.cu,conf:r.conf,failed:r.r==="failed"});
   });
   var az=function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});};
   Object.keys(g).forEach(function(k){g[k].sort(az);});
   var total=0;Object.keys(g).forEach(function(k){total+=g[k].length;});
-  if(!total){h+='<div>No check has been completed yet.</div>';}
+  if(!g.changed.length){h+='<div>'+(s.lastCheck?'No stream was changed in the last check.':'No check has been completed yet.')+'</div>';}
   else{
     var defs=[
-      ["changed","Changed",function(x){return esc(x.n)+" \u2014 \u2714 Changed"+(x.route?" ("+esc(x.route)+")":"");}],
+      ["changed","Changed",function(x){return esc(x.n)+" \u2014 "+esc(x.from||"\u2014")+" \u279C "+esc(x.route||"\u2014");}],
       ["other","Other",function(x){return esc(x.n)+" \u2014 "+(x.failed?"\u26A0 ":"\u2139 ")+esc(friendly(x.why)||"Skipped")+confLink(x);}],
       ["unchanged","Unchanged",function(x){return esc(x.n)+" \u2014 \u2714 Unchanged"+(x.route?" ("+esc(x.route)+")":"")+(x.conf?confLink(x):"");}],
       ["checkfail","Check only \u2014 Not working",function(x){return esc(x.n)+" \u2014 \u274C "+esc(friendly(x.why)||"Not working")+confLink(x);}],
       ["checkok","Check only \u2014 Working",function(x){return esc(x.n)+" \u2014 \u2714 Working"+(/embed/i.test(x.why||"")?" (embed, not verifiable)":"")+(x.conf?confLink(x):"");}]
     ];
     h+='<div class="aus-list">';
-    defs.forEach(function(df){
+    defs.filter(function(d){return d[0]==="changed";}).forEach(function(df){
       var arr=g[df[0]];if(!arr.length)return;
       h+='<details class="aus-g" data-g="'+df[0]+'"'+(grpOpen[df[0]]?" open":"")+'><summary>'+df[1]+' ('+arr.length+')</summary><div class="aus-items">'
         +arr.map(function(x){return '<div>'+df[2](x)+'</div>';}).join("")+'</div></details>';
@@ -4021,6 +4162,19 @@ function markAutoRows(){
 })();
 
 // Source box এ এখন শুধু প্লেলিস্টের নাম থাকে; \uD83D\uDD17 চাপলে সেই প্লেলিস্ট খোলে
+(function(){
+  var cb=document.getElementById("updateCategoryBtn");
+  if(cb)cb.addEventListener("click",function(){
+    if(busy||pubBusy)return;
+    var cat=String(selectedCategory||"").toUpperCase();
+    if(!catEligible(cat))return;
+    catFlash=null;
+    run("category",{category:cat});
+  });
+  var _rpc=window.renderPublicCategories;
+  if(typeof _rpc==="function"){window.renderPublicCategories=function(){var r=_rpc.apply(this,arguments);try{renderCatBtn();}catch(e){}return r;};}
+  renderCatBtn();
+})();
 var origOpenLink=window.openAdminLink;
 if(typeof origOpenLink==="function"){
   window.openAdminLink=function(button,key){
