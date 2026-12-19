@@ -3018,12 +3018,14 @@ const LIVE_SPORTS_SITES = [
 })();</script>
 <!--
 =========================================================
-AUTO STREAM URL UPDATE (Ayna OTT + Jago BD playlists)
+AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> DRK6XQ0VHN -> Combined)
 ---------------------------------------------------------
-* শুধু নির্ধারিত চ্যানেলগুলোর Stream URL (url ফিল্ড) আপডেট করে।
-* logo, source, name, category, status, backups — কিছুই বদলায় না।
-* "UPDATE AUTOMATICALLY" বাটনে ক্লিক করলে সাথে সাথে আপডেট হয়।
-* Admin Panel খুললে নিজে থেকে চেক করে, এবং খোলা থাকলে প্রতি ৫ মিনিটে।
+* শুধু নির্ধারিত চ্যানেলগুলোর Stream URL (url) এবং Source (playlist নাম) আপডেট করে।
+* name, category, logo, status, backups — কিছুই বদলায় না; কোনো চ্যানেল মোছা হয় না।
+* প্রতিটা লিংক ব্রাউজারে সত্যিই চালিয়ে দেখা হয় (ভিডিও + অডিও দুটোই থাকতে হবে)।
+* ক্রম: নিজের playlist (Ayna/Jago) -> অন্যটা -> Test -> DRK6XQ0VHN -> বর্তমান লিংক -> Combined।
+* কোনো লিংকই না চললে বর্তমান লিংক ও Source যেমন আছে তেমনই থাকে।
+* "UPDATE AUTOMATICALLY" চাপলে সব চ্যানেল নতুন করে চেক হয়; অটো রানে ২০ মিনিটের মধ্যে চেক হওয়া লিংক বাদ যায়।
 * URL বদলালে Admin Panel-এর বিদ্যমান Auto Save দিয়েই সেভ হয়।
 * নতুন চ্যানেল যোগ করতে নিচের AUTO_UPDATE_CHANNELS-এ লাইন বাড়াও:
     A("Site Name")                  → Ayna playlist-এ একই নাম
@@ -3038,8 +3040,13 @@ AUTO STREAM URL UPDATE (Ayna OTT + Jago BD playlists)
 
 var SOURCES={
   ayna:{label:"Ayna OTT",url:"https://raw.githubusercontent.com/sm-monirulislam/AynaOTT_Auto_Update_Playlist/refs/heads/main/aynaott.m3u"},
-  jago:{label:"Jago BD", url:"https://raw.githubusercontent.com/sm-monirulislam/jago_bd_auto_update_playlist-/refs/heads/main/jago_bd_main.m3u"}
+  jago:{label:"Jago BD", url:"https://raw.githubusercontent.com/sm-monirulislam/jago_bd_auto_update_playlist-/refs/heads/main/jago_bd_main.m3u"},
+  test:{label:"Test",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/test_playlist.m3u"},
+  drk:{label:"DRK6XQ0VHN",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u"},
+  comb:{label:"Combined",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/Combined_Live_TV.m3u"}
 };
+// এই ক্রমে একটার পর একটা চেক হয় (প্রথম দুটোর প্রায়োরিটি বেশি)। কোনোটাই না চললে Combined।
+var PRIORITY=["ayna","jago","test","drk"];
 
 function A(site,pl,occ){return {siteName:site,playlistName:pl||site,source:"ayna",occurrence:occ||1};}
 function J(site,pl,occ){return {siteName:site,playlistName:pl||site,source:"jago",occurrence:occ||1};}
@@ -3075,7 +3082,7 @@ var AUTO_UPDATE_CHANNELS=[
 var CHECK_EVERY_MS=5*60*1000;
 var CARD_VISIBLE_MS=4500;
 var STATE_KEY="SOIKAT_AUTO_URL_SYNC_V2";
-var busy=false,detailsOpen=false,cardTimer=null,flash=null;
+var busy=false,detailsOpen=false,cardTimer=null,flash=null,progress=null;
 
 function norm(s){return String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase();}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
@@ -3104,9 +3111,12 @@ function loadState(){
 function saveState(s){try{localStorage.setItem(STATE_KEY,JSON.stringify(s));}catch(e){}}
 
 /* ---------- M3U parser: name -> [stream URLs in playlist order] ---------- */
+var CANON_RX;
+try{CANON_RX=new RegExp("[^\\p{L}\\p{N}]+","gu");}catch(e){CANON_RX=/[^a-z0-9]+/g;}
+function canon(s){return String(s==null?"":s).toLowerCase().replace(CANON_RX,"");}
 function parsePlaylist(text){
   text=String(text||"");
-  var out={urls:Object.create(null),stamp:""};
+  var out={urls:Object.create(null),canon:Object.create(null),stamp:""};
   var m=text.match(/^#\s*Last Updated:\s*(.+)$/im);
   if(m)out.stamp=m[1].trim();
   var lines=text.split(/\r?\n/),pending=null;
@@ -3119,21 +3129,37 @@ function parsePlaylist(text){
       if(t)pending.push(t[1]);
       var c=line.lastIndexOf(",");
       if(c>-1)pending.push(line.slice(c+1));
+      // Combined-এর ব্যাকআপ এন্ট্রিতে নামের শেষে _9 ধরনের নম্বর থাকে ("BTV News_9") → নম্বর বাদ দিয়েও রাখি
+      for(var q=pending.length-1;q>=0;q--){
+        var sn=String(pending[q]).trim().replace(/_\d+$/,"");
+        if(sn&&sn!==String(pending[q]).trim())pending.push(sn);
+      }
       continue;
     }
     if(line.charAt(0)==="#")continue;
     if(pending){
-      var seen={};
-      for(var j=0;j<pending.length;j++){
-        var k=norm(pending[j]);
-        if(!k||seen[k])continue;
-        seen[k]=1;
-        (out.urls[k]=out.urls[k]||[]).push(line);
+      // header লাগে এমন লিংক (url|user-agent=...) ব্রাউজারে চলে না, তাই বাদ
+      if(line.indexOf("|")===-1){
+        var seen={},seenC={};
+        for(var j=0;j<pending.length;j++){
+          var k=norm(pending[j]);
+          if(k&&!seen[k]){seen[k]=1;(out.urls[k]=out.urls[k]||[]).push(line);}
+          var kc=canon(pending[j]);
+          if(kc&&!seenC[kc]){seenC[kc]=1;(out.canon[kc]=out.canon[kc]||[]).push(line);}
+        }
       }
       pending=null;
     }
   }
   return out;
+}
+// অন্য playlist-এ চ্যানেলের সব সম্ভাব্য নামে খোঁজে (হুবহু নাম আগে, তারপর শুধু অক্ষর/সংখ্যা মিলিয়ে)
+function lookupUrls(p,cfg){
+  if(!p)return [];
+  var names=[cfg.playlistName,cfg.siteName].concat(cfg.alt||[]),i,l;
+  for(i=0;i<names.length;i++){l=p.urls[norm(names[i])];if(l&&l.length)return l;}
+  for(i=0;i<names.length;i++){l=p.canon[canon(names[i])];if(l&&l.length)return l;}
+  return [];
 }
 
 async function fetchPlaylist(url){
@@ -3148,18 +3174,161 @@ async function fetchPlaylist(url){
   }finally{if(timer)clearTimeout(timer);}
 }
 
+/* ---------- stream health probe (ভিডিও + অডিও দুটোই আছে কিনা) ---------- */
+var PROBE_TIMEOUT_MS=15000,PROBE_MAX_PARALLEL=5,OK_TTL=20*60*1000,FAIL_TTL=30*60*1000;
+var probeActive=0,probeQueue=[];
+function probeSlot(){return new Promise(function(res){if(probeActive<PROBE_MAX_PARALLEL){probeActive++;res();}else probeQueue.push(res);});}
+function probeFree(){var n=probeQueue.shift();if(n)n();else probeActive--;}
+function probeAvailable(){
+  try{
+    if(window.Hls&&window.Hls.isSupported())return true;
+    var v=document.createElement("video");
+    return !!(v&&v.canPlayType&&v.canPlayType("application/vnd.apple.mpegurl"));
+  }catch(e){return false;}
+}
+function probeStream(rawUrl){
+  return new Promise(function(resolve){
+    var url=String(rawUrl||"");
+    var isEmbed=/youtube\.com|youtu\.be/i.test(url)||(/\/embed\//i.test(url)&&!/\.m3u8(?:$|[?#])/i.test(url));
+    if(isEmbed){resolve({ok:true,ms:0,why:"embed (not verifiable)"});return;}
+    // সাইটের প্লেয়ারের মতোই: HTTPS পেজে http লিংক https করে চেক
+    if(location.protocol==="https:"&&/^http:\/\//i.test(url))url=url.replace(/^http:\/\//i,"https://");
+    var isM3u8=/\.m3u8(?:$|[?#])/i.test(url);
+    var video=document.createElement("video");
+    video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload="auto";
+    video.setAttribute("muted","");video.setAttribute("playsinline","");
+    video.style.cssText="position:fixed;left:-300px;top:0;width:160px;height:90px;opacity:.01;pointer-events:none";
+    document.body.appendChild(video);
+    var hls=null,hasA=false,codecsSeen=false,finished=false,t0=performance.now(),firstFrame=0,timer=null,poll=null;
+    function finish(r){
+      if(finished)return;finished=true;
+      clearTimeout(timer);clearInterval(poll);
+      try{if(hls)hls.destroy();}catch(e){}
+      try{video.pause();video.removeAttribute("src");video.load();}catch(e){}
+      try{video.remove();}catch(e){}
+      r.ms=r.ok&&firstFrame?Math.round(firstFrame):Math.round(performance.now()-t0);
+      resolve(r);
+    }
+    function frames(){
+      try{
+        var q=video.getVideoPlaybackQuality&&video.getVideoPlaybackQuality();
+        if(q&&typeof q.totalVideoFrames==="number")return q.totalVideoFrames;
+      }catch(e){}
+      if(typeof video.webkitDecodedFrameCount==="number")return video.webkitDecodedFrameCount;
+      return (video.videoWidth>0&&video.currentTime>0)?3:0;
+    }
+    timer=setTimeout(function(){finish({ok:false,why:video.currentTime>0?"Stalled / no video":"Not loading (timeout)"});},PROBE_TIMEOUT_MS);
+    poll=setInterval(function(){
+      var ct=video.currentTime||0,vw=video.videoWidth||0,fr=frames();
+      if(vw>0&&fr>0&&!firstFrame)firstFrame=performance.now()-t0;
+      var ab=video.webkitAudioDecodedByteCount;
+      var audioSeen=hasA||(typeof ab==="number"&&ab>0)||(video.audioTracks&&video.audioTracks.length>0)||video.mozHasAudio===true;
+      var audioKnowable=codecsSeen||typeof ab==="number"||!!video.audioTracks||typeof video.mozHasAudio==="boolean";
+      if(ct>=2){
+        if(vw>0&&fr>=3){
+          if(audioSeen||!audioKnowable)finish({ok:true});
+          else if(ct>=4)finish({ok:false,why:"No audio"});
+        }else if(ct>=4){
+          finish({ok:false,why:"No video (audio only)"});
+        }
+      }
+    },300);
+    try{
+      if(window.Hls&&window.Hls.isSupported()&&isM3u8){
+        hls=new Hls({enableWorker:false,lowLatencyMode:false,maxBufferLength:8,maxMaxBufferLength:12,backBufferLength:0,
+          manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:0,levelLoadingTimeOut:8000,levelLoadingMaxRetry:1,
+          fragLoadingTimeOut:10000,fragLoadingMaxRetry:1,capLevelToPlayerSize:true});
+        hls.on(Hls.Events.BUFFER_CODECS,function(e,d){codecsSeen=true;if(d&&(d.audio||d.audiovideo))hasA=true;});
+        hls.on(Hls.Events.MANIFEST_PARSED,function(){var p=video.play();if(p&&p.catch)p.catch(function(){});});
+        hls.on(Hls.Events.ERROR,function(e,d){if(d&&d.fatal)finish({ok:false,why:"Stream error: "+(d.details||d.type||"unknown")});});
+        hls.loadSource(url);hls.attachMedia(video);
+      }else{
+        video.addEventListener("error",function(){finish({ok:false,why:"Cannot play this stream"});});
+        video.src=url;video.load();
+        var p2=video.play();if(p2&&p2.catch)p2.catch(function(){});
+      }
+    }catch(e){finish({ok:false,why:"Probe error: "+((e&&e.message)||e)});}
+  });
+}
+var probeImpl=probeStream;
+async function probeCached(url,force,cache){
+  var c=cache[url],now=Date.now();
+  if(!force&&c&&((c.ok&&now-c.t<OK_TTL)||(!c.ok&&now-c.t<FAIL_TTL)))return c;
+  await probeSlot();
+  var r;
+  try{r=await probeImpl(url);}catch(e){r={ok:false,why:String((e&&e.message)||e)};}
+  finally{probeFree();}
+  var rec={ok:!!r.ok,why:r.why||"",ms:r.ms||0,t:Date.now()};
+  cache[url]=rec;
+  return rec;
+}
+async function mapPool(items,n,fn){
+  var i=0,ws=[];
+  for(var w=0;w<n;w++){ws.push((async function(){while(i<items.length){var it=items[i++];await fn(it);}})());}
+  await Promise.all(ws);
+}
+
+/* ---------- candidates: primary → অন্য playlist (ক্রমে) → বর্তমান লিংক → Combined ---------- */
+function findIdx(cfg){
+  var names=[cfg.siteName].concat(cfg.alt||[]);
+  for(var n=0;n<names.length;n++){
+    for(var i=0;i<CHANNELS.length;i++){if(norm(CHANNELS[i].name)===norm(names[n]))return i;}
+  }
+  return -1;
+}
+function buildCands(cfg,parsed,cur){
+  var c=[],seen=Object.create(null);
+  function add(u,src,tier){
+    if(!u||!/^https?:\/\//i.test(u)||u.indexOf("|")>-1||seen[u])return;
+    seen[u]=1;c.push({url:u,src:src,tier:tier});
+  }
+  var pp=parsed[cfg.source];
+  if(pp){var pl=pp.urls[norm(cfg.playlistName)]||[];add(pl[(cfg.occurrence||1)-1],cfg.source,1);}
+  PRIORITY.forEach(function(k){
+    if(k===cfg.source||!parsed[k])return;
+    lookupUrls(parsed[k],cfg).slice(0,2).forEach(function(u){add(u,k,1);});
+  });
+  if(cur)add(cur,"current",1);
+  if(parsed.comb)lookupUrls(parsed.comb,cfg).slice(0,9).forEach(function(u){add(u,"comb",2);});
+  return c;
+}
+async function resolveChannel(p,ctx){
+  var cands=p.cands,win=null,fails=[];
+  if(!ctx.canProbe){
+    // চেক করার উপায় নেই (hls.js/ভিডিও সাপোর্ট নেই) → আগের নিয়ম: primary লিংক, না থাকলে কিছুই বদলাবে না
+    win=cands.filter(function(c){return c.src===p.cfg.source;})[0]||null;
+    p.win=win;return;
+  }
+  var t1=cands.filter(function(c){return c.tier===1;}),t2=cands.filter(function(c){return c.tier===2;});
+  for(var i=0;i<t1.length&&!win;i++){
+    var r=await probeCached(t1[i].url,ctx.force,ctx.cache);
+    if(r.ok)win=t1[i];else fails.push((SOURCES[t1[i].src]?SOURCES[t1[i].src].label:"Current")+": "+r.why);
+  }
+  for(var b=0;b<t2.length&&!win;b+=3){
+    var batch=t2.slice(b,b+3);
+    var rs=await Promise.all(batch.map(function(c){return probeCached(c.url,ctx.force,ctx.cache);}));
+    var best=-1;
+    rs.forEach(function(x,k){if(x.ok&&(best<0||(x.ms||1e9)<(rs[best].ms||1e9)))best=k;});
+    if(best>=0)win=batch[best];else fails.push("Combined: "+rs.map(function(x){return x.why;})[0]);
+  }
+  p.win=win;p.fails=fails;
+}
+var LBL_RX=/^(Ayna OTT|Jago BD|Test|DRK6XQ0VHN|Combined)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|DRK6XQ0VHN|Combined))?$/;
+
 /* ---------- main check + update ---------- */
 async function run(reason){
   if(busy)return;
   if(typeof autoSaveBusy!=="undefined"&&autoSaveBusy){setTimeout(function(){run(reason);},3000);return;}
-  clearTimeout(cardTimer);flash=null;busy=true;renderHeader();
-  var state=loadState(),now=Date.now(),errors=[],anyChange=false;
+  clearTimeout(cardTimer);flash=null;progress=null;busy=true;renderHeader();
+  var state=loadState(),now=Date.now(),errors=[],warns=[],anyChange=false,changedCount=0;
   try{
-    // দুটো playlist একসাথে লোড
     var keys=Object.keys(SOURCES),parsed={};
     await Promise.all(keys.map(async function(k){
       try{parsed[k]=parsePlaylist(await fetchPlaylist(SOURCES[k].url));}
-      catch(e){errors.push(SOURCES[k].label+" playlist: "+((e&&e.message)||e));}
+      catch(e){
+        var msg=SOURCES[k].label+" playlist: "+((e&&e.message)||e);
+        if(k==="ayna"||k==="jago")errors.push(msg);else warns.push(msg);
+      }
     }));
     if(!Object.keys(parsed).length)throw new Error("No playlist could be loaded");
 
@@ -3176,46 +3345,89 @@ async function run(reason){
         renderAdmin();renderPublicCategories();renderChannels();
       }
     }
+    // নিরাপত্তা: চ্যানেল লিস্ট খালি হলে কিছুই বদলানো/সেভ করা হবে না
+    if(!Array.isArray(CHANNELS)||!CHANNELS.length)throw new Error("No channels loaded, nothing was updated");
 
-    var changedIdx=[],results={};
+    var canProbe=probeAvailable(),force=(reason==="manual");
+    state.probe=state.probe||{};
+    var plan=[],todo=[],results={};
     AUTO_UPDATE_CHANNELS.forEach(function(cfg){
-      var idx=-1,names=[cfg.siteName].concat(cfg.alt||[]);
-      for(var n=0;n<names.length&&idx<0;n++){
-        for(var i=0;i<CHANNELS.length;i++){if(norm(CHANNELS[i].name)===norm(names[n])){idx=i;break;}}
-      }
-      var res;
-      if(idx<0){res={r:"other",why:"Not found on site"};}
-      else if(!parsed[cfg.source]){res={r:"other",why:SOURCES[cfg.source].label+" playlist unavailable"};}
-      else{
-        var list=parsed[cfg.source].urls[norm(cfg.playlistName)]||[];
-        var nu=list[(cfg.occurrence||1)-1];
-        if(!nu||!/^https?:\/\//i.test(nu)){res={r:"other",why:"Not found in playlist"};}
-        else{
-          var cur=String(CHANNELS[idx].url||"").trim();
-          if(cur===nu){res={r:"unchanged"};}
-          else{CHANNELS[idx].url=nu;res={r:"changed"};changedIdx.push(idx);} // শুধু url
-        }
-      }
-      results[cfg.siteName]=res;
+      var idx=findIdx(cfg);
+      if(idx<0){results[cfg.siteName]={r:"other",why:"Not found on site"};return;}
+      if(!parsed[cfg.source]){results[cfg.siteName]={r:"other",why:SOURCES[cfg.source].label+" playlist unavailable"};return;}
+      var cur=String(CHANNELS[idx].url||"").trim();
+      var p={cfg:cfg,name:CHANNELS[idx].name,cur:cur,cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
+      if(!p.cands.length){results[cfg.siteName]={r:"other",why:"Not found in any playlist"};return;}
+      plan.push(p);todo.push(p);
     });
 
-    if(changedIdx.length){
-      changedIdx.forEach(function(i){
-        var inp=document.querySelector('#adminRows .admin-row[data-row="'+i+'"] input[data-key="url"]');
-        if(inp)inp.value=CHANNELS[i].url;
-      });
-      anyChange=true;state.lastChange=now;
+    progress={done:0,total:todo.length};renderHeader();
+    await mapPool(todo,6,async function(p){
+      try{await resolveChannel(p,{canProbe:canProbe,force:force,cache:state.probe});}
+      catch(e){p.win=null;p.err=String((e&&e.message)||e);}
+      progress.done++;renderHeader();
+    });
+
+    // ---- apply: শুধু url ও source ফিল্ড; চ্যানেল কখনো মুছে/বাদ দেওয়া হয় না ----
+    state.prev=state.prev||{};
+    var urlChanged=[],srcChanged=[];
+    plan.forEach(function(p){
+      var cfg=p.cfg,Lp=SOURCES[cfg.source].label;
+      var i=findIdx(cfg);
+      if(i<0){results[cfg.siteName]={r:"other",why:"Not found on site"};return;}
+      var ch=CHANNELS[i];
+      if(String(ch.url||"").trim()!==p.cur){results[cfg.siteName]={r:"other",why:"Edited during update, skipped"};return;}
+      if(!p.win){
+        results[cfg.siteName]={r:"other",why:p.err?("Check error: "+p.err):("No working link found, kept current"+(p.fails.length?" ("+p.fails[0]+")":""))};
+        return;
+      }
+      var w=p.win,route,srcText=null;
+      if(w.src==="current"){
+        var es=String(ch.source||"").trim();
+        route=LBL_RX.test(es)?es:Lp;
+      }else{
+        route=(w.src===cfg.source)?Lp:(Lp+" \u2192 "+SOURCES[w.src].label);
+        srcText=route;
+      }
+      var changed=false;
+      if(w.src!=="current"&&w.url!==p.cur){
+        (state.prev[cfg.siteName]=state.prev[cfg.siteName]||{}).url=p.cur;
+        ch.url=w.url;urlChanged.push(i);changed=true;
+      }
+      if(srcText!==null&&String(ch.source||"")!==srcText){
+        var old=String(ch.source||"").trim();
+        if(old&&!LBL_RX.test(old))(state.prev[cfg.siteName]=state.prev[cfg.siteName]||{}).source=old;
+        ch.source=srcText;srcChanged.push(i);
+      }
+      results[cfg.siteName]={r:changed?"changed":"unchanged",route:route};
+    });
+    urlChanged.forEach(function(i){
+      var inp=document.querySelector('#adminRows .admin-row[data-row="'+i+'"] input[data-key="url"]');
+      if(inp)inp.value=CHANNELS[i].url;
+    });
+    srcChanged.forEach(function(i){
+      var inp=document.querySelector('#adminRows .admin-row[data-row="'+i+'"] input[data-key="source"]');
+      if(inp)inp.value=CHANNELS[i].source;
+    });
+    changedCount=urlChanged.length;
+    if(urlChanged.length||srcChanged.length){
+      anyChange=true;if(urlChanged.length)state.lastChange=now;
       scheduleAutoSave(); // বিদ্যমান Auto Save
     }
+    // probe cache ছাঁটাই (২৪ ঘণ্টার পুরোনো বাদ, সর্বোচ্চ ৫০০টি)
+    var pk=Object.keys(state.probe).filter(function(u){return now-state.probe[u].t<864e5;});
+    pk.sort(function(a,b){return state.probe[b].t-state.probe[a].t;});
+    var np={};pk.slice(0,500).forEach(function(u){np[u]=state.probe[u];});
+    state.probe=np;
     state.channels=results;
     Object.keys(parsed).forEach(function(k){state.stamps[k]=parsed[k].stamp;});
-    state.lastCheck=now;state.changedCount=changedIdx.length;
+    state.lastCheck=now;state.changedCount=changedCount;
   }catch(e){
     errors.push((e&&e.message)||String(e));
   }
-  state.errors=errors;
+  state.errors=errors.concat(warns.map(function(w){return w+" (optional)";}));
   saveState(state);
-  busy=false;
+  progress=null;busy=false;
   renderHeader();renderDetails();
   if(reason==="manual"||reason==="open"||errors.length||anyChange)showCard(!errors.length,state);
 }
@@ -3275,7 +3487,9 @@ function renderHeader(){
   b.disabled=busy;
   b.innerHTML=busy?'<span class="aus-spin">\uD83D\uDD04</span> UPDATING\u2026':'\uD83D\uDD04 UPDATE AUTOMATICALLY';
   var last=box.querySelector(".aus-last");
-  if(flash){
+  if(busy&&progress&&progress.total){
+    last.innerHTML='Checking streams: <b class="v">'+progress.done+'/'+progress.total+'</b>';
+  }else if(flash){
     last.innerHTML='<span class="aus-flash '+(flash.ok?"ok":"fail")+'">'+(flash.ok?"\u2705 STREAM URL UPDATED":"\u274C FAILED TO UPDATE")+'</span>';
   }else{
     last.innerHTML='Last Update: <b class="v">'+esc(fmtShort(s.lastCheck))+'</b>'
@@ -3302,7 +3516,7 @@ function renderDetails(){
   var g={changed:[],unchanged:[],other:[]};
   AUTO_UPDATE_CHANNELS.forEach(function(cfg){
     var r=s.channels[cfg.siteName];if(!r)return;
-    (g[r.r]||g.other).push({n:cfg.siteName,why:r.why});
+    (g[r.r]||g.other).push({n:cfg.siteName,why:r.why,route:r.route});
   });
   var az=function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});};
   g.changed.sort(az);g.unchanged.sort(az);g.other.sort(az);
@@ -3310,9 +3524,9 @@ function renderDetails(){
   if(!any){h+='<div>No check has been completed yet.</div>';}
   else{
     h+='<div class="aus-list">';
-    if(g.changed.length){h+='<div class="aus-grp">Changed ('+g.changed.length+')</div>'+g.changed.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u2714 Changed</div>';}).join("");}
+    if(g.changed.length){h+='<div class="aus-grp">Changed ('+g.changed.length+')</div>'+g.changed.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u2714 Changed'+(x.route?' ('+esc(x.route)+')':'')+'</div>';}).join("");}
     if(g.other.length){h+='<div class="aus-grp">Other ('+g.other.length+')</div>'+g.other.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u26A0 '+esc(x.why||"Skipped")+'</div>';}).join("");}
-    if(g.unchanged.length){h+='<div class="aus-grp">Unchanged ('+g.unchanged.length+')</div>'+g.unchanged.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u2714 Unchanged</div>';}).join("");}
+    if(g.unchanged.length){h+='<div class="aus-grp">Unchanged ('+g.unchanged.length+')</div>'+g.unchanged.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u2714 Unchanged'+(x.route&&x.route.indexOf("\u2192")>-1?' ('+esc(x.route)+')':'')+'</div>';}).join("");}
     h+='</div>';
   }
   d.innerHTML=h;
@@ -3332,6 +3546,10 @@ function markAutoRows(){
   for(var i=0;i<rows.length;i++){
     var row=rows[i],inp=row.querySelector('input[data-key="name"]');
     var src=inp?set[norm(inp.value)]:null,isAuto=!!src,tip="Auto Update"+(typeof src==="string"?" - from "+src:"");
+    if(isAuto){
+      var sInp=row.querySelector('input[data-key="source"]'),sv=sInp?String(sInp.value||"").trim():"";
+      if(LBL_RX.test(sv))tip="Auto Update - "+(sv.indexOf("\u2192")>-1?"changed ":"from ")+sv;
+    }
     row.classList.toggle("aus-auto",isAuto);
     var left=row.querySelector(".admin-left"),badge=row.querySelector(".aus-badge");
     if(badge)badge.title=tip;
@@ -3367,7 +3585,7 @@ setInterval(function(){
   if(m&&m.classList.contains("show"))run("interval");
 },CHECK_EVERY_MS);
 
-window.__soikatAutoUrl={run:run,parsePlaylist:parsePlaylist,channels:AUTO_UPDATE_CHANNELS};
+window.__soikatAutoUrl={run:run,parsePlaylist:parsePlaylist,channels:AUTO_UPDATE_CHANNELS,buildCands:buildCands,resolveChannel:resolveChannel,setProbe:function(f){probeImpl=f;},SOURCES:SOURCES};
 })();
 </script>
 </body>
