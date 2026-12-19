@@ -3312,7 +3312,7 @@ function renderDetails(){
     h+='<div class="aus-list">';
     if(g.changed.length){h+='<div class="aus-grp">Changed ('+g.changed.length+')</div>'+g.changed.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u2714 Changed</div>';}).join("");}
     if(g.other.length){h+='<div class="aus-grp">Other ('+g.other.length+')</div>'+g.other.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u26A0 '+esc(x.why||"Skipped")+'</div>';}).join("");}
-    if(g.unchanged.length){h+='<div class="aus-grp">Unchanged ('+g.unchanged.length+')</div>';}
+    if(g.unchanged.length){h+='<div class="aus-grp">Unchanged ('+g.unchanged.length+')</div>'+g.unchanged.map(function(x){return '<div>'+esc(x.n)+' \u2014 \u2714 Unchanged</div>';}).join("");}
     h+='</div>';
   }
   d.innerHTML=h;
