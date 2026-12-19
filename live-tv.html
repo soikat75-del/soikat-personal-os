@@ -1384,11 +1384,21 @@ async function loadCentralData(){
 }
 
 let liveHlsInstance = null;
+// ইউজার নিজেই স্ট্রিম আপডেট করার লাইন: শুধু যে চ্যানেলে অটো আপডেট আছে সেখানে দেখায়
+function selfFixHtml(channel){
+  try{
+    var api=window.__soikatAutoUrl;
+    if(api&&api.eligible&&api.eligible(channel))
+      return '<span class="support-note self-fix" data-selffix>আপনি নিজেও স্ট্রিম আপডেট করতে পারেন - <a href="#" data-selffix-go>এখানে ক্লিক করুন ⚡</a></span>';
+  }catch(e){}
+  return "";
+}
 function playChannelInPage(channel){
   const video=document.getElementById("livePlayer");
   const message=document.getElementById("playerMessage");
   const playerWrap=document.querySelector(".player-wrap");
   if(!video || !channel || !channel.url) return;
+  window.__curPlayCh=channel;
   const playerContainer=document.getElementById("tvPlayerContainer");
   if(playerContainer) playerContainer.classList.add("player-visible");
   if(liveHlsInstance){try{liveHlsInstance.destroy()}catch(e){} liveHlsInstance=null;}
@@ -1458,7 +1468,7 @@ function playChannelInPage(channel){
       if(data && data.fatal && message){
         message.style.display="flex";
         const insecureBlocked=/^http:\/\//i.test(rawUrl) && location.protocol==="https:";
-        message.innerHTML=`<strong>Stream unavailable</strong><span>${insecureBlocked?"The HTTPS version could not be played. This source may not support HTTPS; the player cannot bypass browser Mixed Content security.":"This channel may block playback or its stream may be offline."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>`;
+        message.innerHTML=`<strong>Stream unavailable</strong><span>${insecureBlocked?"The HTTPS version could not be played. This source may not support HTTPS; the player cannot bypass browser Mixed Content security.":"This channel may block playback or its stream may be offline."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>${selfFixHtml(channel)}`;
       }
     });
   }else{
@@ -1470,7 +1480,7 @@ function playChannelInPage(channel){
       if(message){
         message.style.display="flex";
         const insecureBlocked=/^http:\/\//i.test(rawUrl) && location.protocol==="https:";
-        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"HTTPS playback failed. The source needs an HTTPS stream or a permitted HTTPS proxy.":"Press Play, or this stream may not support in-page playback."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>`;
+        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"HTTPS playback failed. The source needs an HTTPS stream or a permitted HTTPS proxy.":"Press Play, or this stream may not support in-page playback."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>${selfFixHtml(channel)}`;
       }
     });
     video.onplaying=()=>{if(message) message.style.display="none";};
@@ -1478,7 +1488,7 @@ function playChannelInPage(channel){
       if(message){
         message.style.display="flex";
         const insecureBlocked=/^http:\/\//i.test(rawUrl) && location.protocol==="https:";
-        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"This source may not support HTTPS. A player-code change cannot bypass Mixed Content blocking.":"The channel may be offline or blocked by its provider."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>`;
+        message.innerHTML=`<strong>Unable to play this stream</strong><span>${insecureBlocked?"This source may not support HTTPS. A player-code change cannot bypass Mixed Content blocking.":"The channel may be offline or blocked by its provider."}</span><span class="support-note">চ্যানেল চলছে না? মেসেজ দিন: <a href="https://wa.me/Loser_Soikat" target="_blank" rel="noopener noreferrer">@Loser_Soikat <svg class="wa-icon" viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></span>${selfFixHtml(channel)}`;
       }
     };
   }
@@ -2996,6 +3006,8 @@ const LIVE_SPORTS_SITES = [
 .player-message .wa-icon{width:15px;height:15px;vertical-align:-3px;margin-left:3px}
 .player-message .support-note a{pointer-events:auto;color:#8fbcff;text-decoration:none;cursor:pointer}
 .player-message .support-note a:hover{text-decoration:underline}
+.player-message .self-fix{margin-top:4px;color:#ffd36e}
+.player-message .self-fix a{color:#ffd36e}
 .sleep-timer-display{flex-wrap:wrap}
 .sleep-timer-display input{width:96px;-moz-appearance:textfield;appearance:textfield}
 .sleep-timer-display input::-webkit-outer-spin-button,.sleep-timer-display input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -3089,7 +3101,8 @@ var AUTO_UPDATE_CHANNELS=[
   P("test","EPTV HD","EPTV HD",["EP TV"],true),
   P("ayna","Shemaroo TV","Shemaroo TV",[],true),
   P("test","Shemaroo Umang","Shemaroo Umang",[],true),
-  P("comb","Sonar Bangla","Sonar Bangla",[],true)
+  P("comb","Sonar Bangla","Sonar Bangla",[],true),
+  P("test","Willow Sports","Willow Sports")
 ];
 
 var CARD_VISIBLE_MS=6500;
@@ -3301,9 +3314,11 @@ function probeStream(rawUrl){
       var rvcb=function(){rv++;if(!finished)try{video.requestVideoFrameCallback(rvcb);}catch(e){}};
       try{video.requestVideoFrameCallback(rvcb);}catch(e){}
     }
+    var lastAdv=0,advAt=performance.now(),maxSn=-1,snBack=0,lvlN=0,lastEnd=null,lvlSame=0;
     timer=setTimeout(function(){
-      if(verdict&&verdict.ok){finish(verdict);return;}
-      finish({ok:false,why:video.currentTime>0?"Stalled / no video":"Not loading (timeout)"});
+      // কিছুক্ষণ চলে তারপর বাফারিংয়ে আটকে গেলে (NaN / buffering) সেটা ঠিক ধরা হয় না — ব্যর্থ
+      if(verdict&&verdict.ok&&(video.currentTime||0)>=WATCH_SEC-1){finish(verdict);return;}
+      finish({ok:false,why:video.currentTime>0?"Buffering (stalls / stops early)":"Not loading (timeout)"});
     },PROBE_TIMEOUT_MS);
     poll=setInterval(function(){
       var ct=video.currentTime||0,vw=video.videoWidth||0,fr=frames();
@@ -3311,6 +3326,9 @@ function probeStream(rawUrl){
       // রিপিট/লুপ ধরা: সময় বারবার পিছনে ফিরে গেলে
       if(lastCt>0&&ct<lastCt-0.5&&!video.seeking)backJumps++;
       lastCt=ct;
+      // ছবি এগোচ্ছে না (বাফারিং): চালু হওয়ার পর ৭ সেকেন্ডের বেশি সময় আটকে থাকলে ব্যর্থ
+      if(ct>lastAdv+0.15){lastAdv=ct;advAt=performance.now();}
+      else if(lastAdv>0.5&&performance.now()-advAt>7000&&!video.seeking){finish({ok:false,why:"Buffering (stalled)"});return;}
       if(backJumps>=2||loopWhy){finish({ok:false,why:loopWhy||"Looping (playback jumps back)"});return;}
       var ab=video.webkitAudioDecodedByteCount;
       var audioSeen=hasA||(typeof ab==="number"&&ab>0)||(video.audioTracks&&video.audioTracks.length>0)||video.mozHasAudio===true;
@@ -3345,9 +3363,20 @@ function probeStream(rawUrl){
         hls.on(Hls.Events.FRAG_LOADED,function(e,d){
           try{
             var f=d&&d.frag;if(!f||f.type!=="main")return;
-            var k=f.url||String(f.sn);
+            var k=String(f.url||f.sn).split("?")[0];
             fragSeen[k]=(fragSeen[k]||0)+1;
             if(fragSeen[k]>=3)loopWhy="Looping (same segment repeats)";
+            // সেগমেন্ট নম্বর পিছনে ফিরে গেলে = একই জিনিস বারবার ঘুরছে
+            if(typeof f.sn==="number"){if(f.sn<maxSn-1){if(++snBack>=2)loopWhy="Looping (segments go backwards)";}else if(f.sn>maxSn)maxSn=f.sn;}
+          }catch(x){}
+        });
+        hls.on(Hls.Events.LEVEL_LOADED,function(e,d){
+          try{
+            var dt=d&&d.details;if(!dt)return;
+            if(dt.live===false){loopWhy="Not live (fixed playlist, repeats)";return;}
+            lvlN++;
+            if(lastEnd!==null&&dt.endSN===lastEnd){if(++lvlSame>=3)loopWhy="Looping (playlist not advancing)";}else lvlSame=0;
+            lastEnd=dt.endSN;
           }catch(x){}
         });
         hls.on(Hls.Events.MANIFEST_PARSED,function(){var p=video.play();if(p&&p.catch)p.catch(function(){});});
@@ -3927,7 +3956,13 @@ function markAutoRows(){
   for(var i=0;i<rows.length;i++){
     var row=rows[i],inp=row.querySelector('input[data-key="name"]');
     var nk=inp?norm(inp.value):"";
-    var src=nk?set[nk]:null,isAuto=!!src,tip="Auto Update"+(typeof src==="string"?" - from "+src:"");
+    var src=nk?set[nk]:null;
+    var exRow=nk?explicitFor({name:inp.value}):null;
+    var mSrcEl=row.querySelector('input[data-key="source"]'),mOwnL=!!(mSrcEl&&srcByLabel(mSrcEl.value));
+    var bSrcEl=row.querySelector('.admin-backup-row[data-backup-row="0"] input[data-backup-key="source"]'),bOwnL=!!(bSrcEl&&srcByLabel(bSrcEl.value));
+    if(!src&&exRow)src=SOURCES[exRow.source]?SOURCES[exRow.source].label:1;
+    // অবস্থান অনুযায়ী: মেইনের Source এ প্লেলিস্ট নাম থাকলে, অথবা (তালিকায় আছে/আগের চেকে ধরা পড়েছে এবং Backup 1 অটো নয়)
+    var isAuto=!!(mOwnL||(!bOwnL&&src)),tip="Auto Update"+(typeof src==="string"?" - from "+src:"");
     if(isAuto){
       var sInp=row.querySelector('input[data-key="source"]'),sv=sInp?String(sInp.value||"").trim():"";
       if(srcByLabel(sv))tip="Auto Update - from "+SOURCES[srcByLabel(sv)].label;
@@ -3950,7 +3985,7 @@ function markAutoRows(){
     paintStat(row,nk?rowStat[nk]:null,directStat(row));
     // Backup 1: \u26A1 শুধু ব্যাকআপ ১-এর সারিতে
     var b0=row.querySelector('.admin-backup-row[data-backup-row="0"]');
-    var isB=!!(nk&&autoBSet&&autoBSet[nk]&&!isAuto&&b0);
+    var isB=!!(nk&&!isAuto&&b0&&(bOwnL||(autoBSet&&autoBSet[nk]&&!String((bSrcEl&&bSrcEl.value)||"").trim())));
     if(b0){
       var ctr=b0.querySelector(".admin-backup-controls"),bb=b0.querySelector(".aus-bbadge");
       if(isB&&ctr&&!bb){
@@ -4009,7 +4044,84 @@ if(typeof origOpen==="function"){
   };
 }
 
-window.__soikatAutoUrl={run:run,parsePlaylist:parsePlaylist,channels:AUTO_UPDATE_CHANNELS,buildCands:buildCands,resolveChannel:resolveChannel,setProbe:function(f){probeImpl=f;},SOURCES:SOURCES};
+/* ---------- ইউজারের নিজের "স্ট্রিম আপডেট" (প্লেয়ারের এরর মেসেজ থেকে) ---------- */
+function explicitFor(ch){
+  var n=norm(ch&&ch.name);if(!n)return null;
+  for(var i=0;i<AUTO_UPDATE_CHANNELS.length;i++){
+    var c=AUTO_UPDATE_CHANNELS[i];
+    if(norm(c.siteName)===n)return c;
+    var al=c.alt||[];for(var j=0;j<al.length;j++)if(norm(al[j])===n)return c;
+  }
+  return null;
+}
+function eligible(ch){
+  try{
+    if(!ch||!ch.url||skipCh(ch))return false;
+    return !!(explicitFor(ch)||srcByLabel(ch.source));
+  }catch(e){return false;}
+}
+var pubBusy=false,PUB_COOLDOWN=3*60*1000;
+function pubKey(n){return "SOIKAT_SELF_FIX_"+norm(n);}
+async function publicUpdate(ch0,say){
+  var name=String((ch0&&ch0.name)||"").trim();if(!name)return;
+  if(pubBusy){say("\u23F3 আরেকটা আপডেট চলছে, একটু অপেক্ষা করুন…");return;}
+  if(busy){say("\u2139 অ্যাডমিন প্যানেলের অটো আপডেট চলছে, শেষ হলে আবার চেষ্টা করুন।");return;}
+  if(!probeAvailable()){say("\u2139 এই ব্রাউজারে স্ট্রিম চেক করা যাচ্ছে না।");return;}
+  pubBusy=true;
+  try{
+    say("\u23F3 নতুন লিংক খোঁজা ও চেক করা হচ্ছে… (১-২ মিনিট লাগতে পারে)");
+    var fresh=await apiJsonp({action:"get"});
+    if(!fresh||!fresh.ok||!Array.isArray(fresh.channels))throw new Error("data");
+    var F=fresh.channels,ix=-1;
+    for(var i=0;i<F.length;i++){if(norm(F[i].name)===norm(name)){ix=i;break;}}
+    if(ix<0){say("\u2139 এই চ্যানেল পাওয়া যায়নি।");return;}
+    var ch=F[ix],cur=String(ch.url||"").trim();
+    var parsed={};
+    await Promise.all(Object.keys(SOURCES).map(async function(k){try{parsed[k]=parsePlaylist(await fetchPlaylist(SOURCES[k].url));}catch(e){}}));
+    if(!Object.keys(parsed).length)throw new Error("playlists");
+    var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null,ex=explicitFor(ch),cfg=null;
+    if(slotOwned(ch.url,ch.source,parsed))cfg=ex||discoverCfg(ch,parsed);
+    else if(ex&&!(b0&&slotOwned(b0.url,b0.source,parsed)))cfg=ex;
+    if(!cfg||!parsed[cfg.source]){say("\u2139 এই চ্যানেলের জন্য এখন অটো আপডেট পাওয়া যাচ্ছে না।");return;}
+    var pl={cfg:cfg,cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
+    await resolveChannel(pl,{canProbe:true,force:true,cache:{}});
+    var w=pl.win;
+    if(!w){say("\u274C এখন কোনো চলনসই লিংক পাওয়া যায়নি। পরে আবার চেষ্টা করুন বা মেসেজ দিন।");return;}
+    if(w.src==="current"||w.url===cur){say("\u2705 চেক করে লিংকটা এখন ঠিকই পাওয়া গেছে। আবার প্লে করে দেখুন।");return;}
+    var label=SOURCES[w.src].label;
+    // সেভের ঠিক আগে আবার সর্বশেষ ডেটা নিয়ে শুধু এই চ্যানেলের লিংক বদলানো
+    var f2=await apiJsonp({action:"get"});
+    if(!f2||!f2.ok||!Array.isArray(f2.channels))throw new Error("data2");
+    var k2=-1;for(var q=0;q<f2.channels.length;q++){if(norm(f2.channels[q].name)===norm(name)){k2=q;break;}}
+    if(k2<0)throw new Error("gone");
+    if(String(f2.channels[k2].url||"").trim()!==cur){say("\u2139 লিংকটা ইতোমধ্যে বদলে গেছে। আবার প্লে করে দেখুন।");return;}
+    f2.channels[k2].url=w.url;f2.channels[k2].source=label;
+    var next=f2.channels.map(function(c){return Object.assign({},c,{backups:(c.backups||[]).map(function(b){return Object.assign({},b);})});});
+    await saveCentralPost({action:"save",channels:next,categories:Array.isArray(f2.categories)?f2.categories:CATEGORIES});
+    var loc=null;for(var z=0;z<CHANNELS.length;z++){if(norm(CHANNELS[z].name)===norm(name)){loc=CHANNELS[z];break;}}
+    if(loc){
+      loc.url=w.url;loc.source=label;saveLocalCentralData();
+      try{ // অ্যাডমিন প্যানেল খোলা থাকলে সেই সারির বক্সও মিলিয়ে দেওয়া
+        var li=CHANNELS.indexOf(loc);
+        var ui=document.querySelector('#adminRows .admin-row[data-row="'+li+'"] input[data-key="url"]');if(ui)ui.value=w.url;
+        var si=document.querySelector('#adminRows .admin-row[data-row="'+li+'"] input[data-key="source"]');if(si)si.value=label;
+      }catch(e2){}
+    }
+    say("\u2705 স্ট্রিম আপডেট হয়েছে ("+label+") — আবার চালানো হচ্ছে…");
+    setTimeout(function(){try{playChannelInPage(loc||Object.assign({},ch0,{url:w.url,source:label}));}catch(e){}},700);
+  }catch(e){
+    say("\u274C আপডেট করা যায়নি, পরে আবার চেষ্টা করুন।");
+  }finally{pubBusy=false;}
+}
+document.addEventListener("click",function(e){
+  var a=e.target&&e.target.closest&&e.target.closest("[data-selffix-go]");
+  if(!a)return;
+  e.preventDefault();e.stopPropagation();
+  var box=a.closest("[data-selffix]");
+  publicUpdate(window.__curPlayCh,function(t){if(box)box.textContent=t;});
+},true);
+
+window.__soikatAutoUrl={eligible:eligible,run:run,parsePlaylist:parsePlaylist,channels:AUTO_UPDATE_CHANNELS,buildCands:buildCands,resolveChannel:resolveChannel,setProbe:function(f){probeImpl=f;},SOURCES:SOURCES};
 })();
 </script>
 </body>
