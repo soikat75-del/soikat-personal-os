@@ -3481,15 +3481,24 @@ function friendly(w){
 var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined))?$/;
 
 /* ---------- health: LIVE / DEAD / NEED TO FIX ---------- */
+function hKeys(){
+  var occ={},out=[];
+  CHANNELS.forEach(function(ch,i){
+    var n=norm(ch&&ch.name);
+    if(!ch||skipCh(ch)||!n){out[i]="";return;}
+    occ[n]=(occ[n]||0)+1;out[i]=n+"#"+occ[n];
+  });
+  return out;
+}
 async function updateHealth(state,inScope){
   state.health=state.health||{};
-  var scope=[];
-  CHANNELS.forEach(function(ch){if(!ch||skipCh(ch)||!inScope(ch))return;if(!String(ch.name||"").trim())return;scope.push(ch);});
+  var keys=hKeys(),scope=[];
+  CHANNELS.forEach(function(ch,i){if(keys[i]&&inScope(ch))scope.push({ch:ch,k:keys[i]});});
   var seen=Object.create(null),bj=[];
-  scope.forEach(function(ch){
-    var u=String(ch.url||"").trim(),pr=state.probe[u];
+  scope.forEach(function(x){
+    var u=String(x.ch.url||"").trim(),pr=state.probe[u];
     if(u&&pr&&pr.ok)return;
-    (Array.isArray(ch.backups)?ch.backups:[]).forEach(function(b){
+    (Array.isArray(x.ch.backups)?x.ch.backups:[]).forEach(function(b){
       var bu=String((b&&b.url)||"").trim();
       if(bu&&!seen[bu]){seen[bu]=1;bj.push(bu);}
     });
@@ -3498,22 +3507,23 @@ async function updateHealth(state,inScope){
     progress=null;renderHeader();
     await mapPool(bj,8,async function(u){try{await probeCached(u,false,state.probe);}catch(e){}});
   }
-  scope.forEach(function(ch){
-    var nm=String(ch.name||"").trim(),u=String(ch.url||"").trim(),pr=u?state.probe[u]:null,st="",fixB=[];
+  scope.forEach(function(x){
+    var ch=x.ch,u=String(ch.url||"").trim(),pr=u?state.probe[u]:null,st="",fixB=[];
     if(u&&pr&&pr.ok)st="live";
-    else if(!u||(pr&&!pr.ok)){
+    else{
+      // main link empty / failed / could not be tested here -> check backups
       (Array.isArray(ch.backups)?ch.backups:[]).forEach(function(b,bi){
         var bu=String((b&&b.url)||"").trim(),bp=bu?state.probe[bu]:null;
         if(bp&&bp.ok)fixB.push(bi+1);
       });
       st=fixB.length?"fix":"dead";
-    }else return;
-    state.health[norm(nm)]={n:nm,s:st,b:fixB,c:String(ch.category||"").toUpperCase()};
+    }
+    state.health[x.k]={n:String(ch.name||"").trim(),s:st,b:fixB,c:String(ch.category||"").toUpperCase()};
   });
 }
 function healthData(){
   var s=loadState(),h=s.health||{},valid=Object.create(null),out={live:[],dead:[],fix:[],has:false};
-  CHANNELS.forEach(function(ch){if(ch&&!skipCh(ch)){var k=norm(ch.name);if(k)valid[k]=1;}});
+  hKeys().forEach(function(k){if(k)valid[k]=1;});
   Object.keys(h).forEach(function(k){var x=h[k];if(!x||!valid[k]||!out[x.s])return;out[x.s].push(x);out.has=true;});
   ["live","dead","fix"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
   return out;
