@@ -2493,7 +2493,7 @@ document.addEventListener("change", function(e){
 <div class="admin-modal" id="adminModal" onclick="if(event.target===this)closeAdmin()">
   <div class="admin-panel">
     <div class="admin-head">
-      <h2>SOIKAT · LIVE TV ADMIN</h2>
+      <div class="admin-title-block"><h2>SOIKAT · LIVE TV ADMIN</h2><div class="aus-stats" data-aus-stats></div></div>
       <div class="admin-toolbar">
         <button class="admin-emoji secondary" id="addStream" onclick="addStream()" title="Add new stream" aria-label="Add new stream">➕</button>
         <button class="admin-emoji secondary" id="manageCategories" onclick="openCategoryManager()" title="Manage categories" aria-label="Manage categories">🏷️</button>
@@ -3275,7 +3275,8 @@ function probeAvailable(){
     return !!(v&&v.canPlayType&&v.canPlayType("application/vnd.apple.mpegurl"));
   }catch(e){return false;}
 }
-function probeStream(rawUrl){
+function probeStream(rawUrl,opt){
+  var LEN=!!(opt&&opt.lenient);
   return new Promise(function(resolve){
     var url=String(rawUrl||"");
     var isEmbed=/youtube\.com|youtu\.be/i.test(url)||(/\/embed\//i.test(url)&&!/\.m3u8(?:$|[?#])/i.test(url));
@@ -3320,10 +3321,11 @@ function probeStream(rawUrl){
       // কিছুক্ষণ চলে তারপর বাফারিংয়ে আটকে গেলে (NaN / buffering) সেটা ঠিক ধরা হয় না — ব্যর্থ
       if(verdict&&verdict.ok&&(video.currentTime||0)>=WATCH_SEC-1){finish(verdict);return;}
       finish({ok:false,why:video.currentTime>0?"Buffering (stalls / stops early)":"Not loading (timeout)"});
-    },PROBE_TIMEOUT_MS);
+    },LEN?45000:PROBE_TIMEOUT_MS);
     poll=setInterval(function(){
       var ct=video.currentTime||0,vw=video.videoWidth||0,fr=frames();
       if(vw>0&&fr>0&&!firstFrame)firstFrame=performance.now()-t0;
+      if(LEN&&vw>0&&fr>0&&ct>=3){finish({ok:true,why:"Plays (patient check)"});return;}
       // রিপিট/লুপ ধরা: সময় বারবার পিছনে ফিরে গেলে
       if(lastCt>0&&ct<lastCt-0.5&&!video.seeking)backJumps++;
       lastCt=ct;
@@ -3354,8 +3356,7 @@ function probeStream(rawUrl){
       if(window.Hls&&window.Hls.isSupported()&&isM3u8){
         // সাইটের আসল প্লেয়ারের মতোই (capLevelToPlayerSize নেই), শুধু বাফার ছোট ও টাইমআউট একটু বেশি
         hls=new Hls({enableWorker:false,lowLatencyMode:false,maxBufferLength:10,maxMaxBufferLength:15,backBufferLength:0,
-          manifestLoadingTimeOut:15000,manifestLoadingMaxRetry:1,levelLoadingTimeOut:15000,levelLoadingMaxRetry:1,
-          fragLoadingTimeOut:15000,fragLoadingMaxRetry:1});
+          manifestLoadingTimeOut:LEN?30000:15000,manifestLoadingMaxRetry:LEN?3:1,levelLoadingTimeOut:LEN?30000:15000,levelLoadingMaxRetry:LEN?3:1,fragLoadingTimeOut:LEN?30000:15000,fragLoadingMaxRetry:LEN?3:1});
         hls.on(Hls.Events.BUFFER_CODECS,function(e,d){
           codecsSeen=true;
           if(d&&(d.audio||d.audiovideo))hasA=true;
@@ -3393,9 +3394,9 @@ function probeStream(rawUrl){
 }
 var probeImpl=probeStream;
 function sleepMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
-async function probeOnce(url){
+async function probeOnce(url,opt){
   await probeSlot();
-  try{return await probeImpl(url);}
+  try{return await probeImpl(url,opt);}
   catch(e){return {ok:false,why:String((e&&e.message)||e)};}
   finally{probeFree();}
 }
@@ -3494,31 +3495,40 @@ async function updateHealth(state,inScope){
   state.health=state.health||{};
   var keys=hKeys(),scope=[];
   CHANNELS.forEach(function(ch,i){if(keys[i]&&inScope(ch))scope.push({ch:ch,k:keys[i]});});
-  var seen=Object.create(null),bj=[];
-  scope.forEach(function(x){
-    var u=String(x.ch.url||"").trim(),pr=state.probe[u];
-    if(u&&pr&&pr.ok)return;
-    (Array.isArray(x.ch.backups)?x.ch.backups:[]).forEach(function(b){
-      var bu=String((b&&b.url)||"").trim();
-      if(bu&&!seen[bu]){seen[bu]=1;bj.push(bu);}
-    });
-  });
-  if(bj.length){
-    progress=null;renderHeader();
-    await mapPool(bj,8,async function(u){try{await probeCached(u,false,state.probe);}catch(e){}});
+  var okMap=Object.create(null),whyMap=Object.create(null);
+  function testable(u){return /^https?:\/\//i.test(u)&&u.indexOf("|")===-1;}
+  // strict result first; if it fails, one more patient check (slow servers must not be called dead)
+  async function recheck(u){
+    if(!u||okMap[u]||whyMap[u]!==undefined)return;
+    if(!testable(u)){whyMap[u]="Link needs special headers, cannot be tested in the browser";return;}
+    var pr=state.probe[u];
+    if(!pr){try{pr=await probeCached(u,false,state.probe);}catch(e){pr={ok:false,why:String((e&&e.message)||e)};}}
+    if(pr.ok){okMap[u]=1;return;}
+    var lr;try{lr=await probeOnce(u,{lenient:true});}catch(e){lr={ok:false,why:String((e&&e.message)||e)};}
+    if(lr&&lr.ok)okMap[u]=1;else whyMap[u]=friendly((lr&&lr.why)||pr.why||"Not working");
   }
+  function uniq(list){var seen=Object.create(null),o=[];list.forEach(function(u){if(u&&!seen[u]){seen[u]=1;o.push(u);}});return o;}
+  progress=null;renderHeader();
+  await mapPool(uniq(scope.map(function(x){return String(x.ch.url||"").trim();})),5,recheck);
+  var bl=[];
   scope.forEach(function(x){
-    var ch=x.ch,u=String(ch.url||"").trim(),pr=u?state.probe[u]:null,st="",fixB=[];
-    if(u&&pr&&pr.ok)st="live";
+    var u=String(x.ch.url||"").trim();
+    if(u&&okMap[u])return;
+    (Array.isArray(x.ch.backups)?x.ch.backups:[]).forEach(function(b){bl.push(String((b&&b.url)||"").trim());});
+  });
+  await mapPool(uniq(bl),5,recheck);
+  scope.forEach(function(x){
+    var ch=x.ch,u=String(ch.url||"").trim(),st="",fixB=[],why="";
+    if(u&&okMap[u])st="live";
     else{
-      // main link empty / failed / could not be tested here -> check backups
+      why=u?(whyMap[u]||"Not working"):"Main stream link is empty";
       (Array.isArray(ch.backups)?ch.backups:[]).forEach(function(b,bi){
-        var bu=String((b&&b.url)||"").trim(),bp=bu?state.probe[bu]:null;
-        if(bp&&bp.ok)fixB.push(bi+1);
+        var bu=String((b&&b.url)||"").trim();
+        if(bu&&okMap[bu])fixB.push(bi+1);
       });
       st=fixB.length?"fix":"dead";
     }
-    state.health[x.k]={n:String(ch.name||"").trim(),s:st,b:fixB,c:String(ch.category||"").toUpperCase()};
+    state.health[x.k]={n:String(ch.name||"").trim(),s:st,b:fixB,c:String(ch.category||"").toUpperCase(),w:why};
   });
 }
 function healthData(){
@@ -3540,7 +3550,7 @@ function openHealth(kind){
   m.querySelector("[data-t]").textContent=titles[kind]+" ("+arr.length+")";
   m.querySelector("[data-l]").innerHTML=arr.length?arr.map(function(x){
     var side=(kind==="fix"&&x.b&&x.b.length)?"Backup "+x.b.join(", ")+" working":(x.c||"");
-    return '<div class="category-item"><span>'+esc(x.n)+'</span><span class="aus-hb">'+esc(side)+'</span></div>';
+    return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+(x.w&&kind!=="live"?'<div class="aus-why">'+esc(x.w)+'</div>':'')+'</div><span class="aus-hb">'+esc(side)+'</span></div>';
   }).join(""):'<div class="admin-empty">No channels here.</div>';
   m.classList.add("show");
 }
@@ -3949,18 +3959,24 @@ function injectStyle(){
   +"@keyframes ausSpin{to{transform:rotate(360deg)}}"
   +"@keyframes ausStep{to{transform:rotate(360deg)}}"
   +".aus-dspin{display:inline-block;width:11px;height:11px;margin-right:6px;border:2px dotted currentColor;border-radius:50%;vertical-align:-1px;box-sizing:border-box;animation:ausStep .8s steps(8) infinite}"
-  +"#autoUrlSyncInfo .aus-stats{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 0}"
-  +"#autoUrlSyncInfo .aus-stat{display:inline-flex;flex-direction:row;align-items:center;gap:6px;padding:3px 10px;border:1px solid #29476e;border-radius:999px;line-height:1.2;background:#0b1b2e;color:#dfeaff;cursor:pointer;font-family:inherit}"
-  +"#autoUrlSyncInfo .aus-stat:hover{border-color:#5e8fff;background:#102845}"
-  +"#autoUrlSyncInfo .aus-stat b{font-size:13px;line-height:1.1;font-variant-numeric:tabular-nums}"
-  +"#autoUrlSyncInfo .aus-stat span{font-size:9px;font-weight:800;letter-spacing:.06em}"
-  +"#autoUrlSyncInfo .aus-stat.live b{color:#54d99a}"
-  +"#autoUrlSyncInfo .aus-stat.dead b{color:#ff7474}"
-  +"#autoUrlSyncInfo .aus-stat.fix b{color:#ffd36e}"
   +".aus-hb{color:#8fa8d0;font-size:11px;font-weight:600;white-space:nowrap}"
   +".channels-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}"
   +".channels-title-row .section-title{margin:0}"
-  +".update-cat-btn{height:32px;padding:0 12px;border:1px solid #31547e;border-radius:9px;background:#0b1b2e;color:#cfe0ff;font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;font-family:inherit}"
+  +".admin-title-block{display:flex;flex-direction:column;gap:5px;min-width:0;flex:0 1 auto;width:fit-content}"
+  +".admin-head .aus-stats{display:flex;flex-wrap:nowrap;gap:5px;white-space:nowrap;width:0;min-width:100%}"
+  +".admin-head .aus-stat{display:inline-flex;flex:1 1 auto;justify-content:center;min-width:0;align-items:center;gap:4px;height:23px;padding:0 6px;border:1px solid #29476e;border-radius:999px;background:#0b1b2e;color:#c5d5ed;font-size:10px;font-weight:800;letter-spacing:0;line-height:1;cursor:pointer;font-family:inherit}"
+  +".admin-head .aus-stat:hover{border-color:#5e8fff;background:#102845}"
+  +".admin-head .aus-stat b{font-size:12px;font-variant-numeric:tabular-nums}"
+  +".admin-head .aus-stat span{font-size:9px}"
+  +".admin-head .aus-stat.live b{color:#54d99a}"
+  +".admin-head .aus-stat.dead b{color:#ff7474}"
+  +".admin-head .aus-stat.fix b{color:#ffd36e}"
+  +"@media(min-width:601px){.admin-head{padding:12px 22px}}"
+  +"@media(max-width:600px){.admin-head{padding:8px 12px}.admin-head .aus-stats{gap:3px}.admin-head .aus-stat{height:21px;padding:0 4px;gap:3px}.admin-head .aus-stat b{font-size:11px}.admin-head .aus-stat span{font-size:8px}}"
+  +"#ausHealthModal .category-list{scrollbar-width:none;-ms-overflow-style:none}"
+  +"#ausHealthModal .category-list::-webkit-scrollbar{display:none;width:0;height:0}"
+  +".aus-why{margin-top:2px;color:#ff9aa2;font-size:10px;font-weight:600;white-space:normal;line-height:1.3}"
+  +".update-cat-btn{height:24px;padding:0 8px;border:1px solid #31547e;border-radius:7px;background:#0b1b2e;color:#cfe0ff;font-size:9px;font-weight:800;letter-spacing:.05em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;font-family:inherit}"
   +".update-cat-btn:hover:not(:disabled){border-color:#5e8fff;color:#fff}"
   +".update-cat-btn:disabled{opacity:.8;cursor:wait}"
   +".update-cat-btn[hidden]{display:none}"
@@ -3977,15 +3993,12 @@ function ensureBox(){
   box=document.createElement("div");box.id="autoUrlSyncInfo";
   box.innerHTML='<div class="aus-top"><button type="button" class="aus-run" data-aus-run></button>'
     +'<div class="aus-right"><span class="aus-last"></span><button type="button" class="aus-toggle" data-aus-toggle></button></div></div>'
-    +'<div class="aus-stats" data-aus-stats></div>'
     +'<div class="aus-details" style="display:none"></div>';
   rows.parentNode.insertBefore(box,rows);
   box.addEventListener("click",function(e){
     var t=e.target;if(!t||!t.closest)return;
     if(t.closest("[data-aus-run]")){run("manual");return;}
     if(t.closest("[data-aus-toggle]")){detailsOpen=!detailsOpen;renderHeader();renderDetails();}
-    var hb=t.closest("[data-aus-health]");
-    if(hb){openHealth(hb.getAttribute("data-aus-health"));return;}
     var cf=t.closest(".aus-confirm");
     if(cf){e.preventDefault();confirmChannel(cf.getAttribute("data-key"),cf.getAttribute("data-undo")==="1");}
   });
@@ -3996,7 +4009,7 @@ function ensureBox(){
   return box;
 }
 function renderStats(){
-  var box=document.getElementById("autoUrlSyncInfo"),el=box&&box.querySelector("[data-aus-stats]");if(!el)return;
+  var el=document.querySelector("#adminModal [data-aus-stats]");if(!el)return;
   var hd=healthData();
   el.innerHTML=[["live","LIVE"],["dead","DEAD"],["fix","NEED TO FIX"]].map(function(x){return '<button type="button" class="aus-stat '+x[0]+'" data-aus-health="'+x[0]+'"><b>'+(hd.has?hd[x[0]].length:"\u2014")+'</b><span>'+x[1]+'</span></button>';}).join("");
 }
@@ -4172,6 +4185,10 @@ function markAutoRows(){
 })();
 
 // Source box এ এখন শুধু প্লেলিস্টের নাম থাকে; \uD83D\uDD17 চাপলে সেই প্লেলিস্ট খোলে
+document.addEventListener("click",function(e){
+  var hb=e.target&&e.target.closest&&e.target.closest("[data-aus-health]");
+  if(hb){e.preventDefault();openHealth(hb.getAttribute("data-aus-health"));}
+});
 (function(){
   var cb=document.getElementById("updateCategoryBtn");
   if(cb)cb.addEventListener("click",function(){
