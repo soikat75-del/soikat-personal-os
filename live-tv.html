@@ -3018,12 +3018,13 @@ const LIVE_SPORTS_SITES = [
 })();</script>
 <!--
 =========================================================
-AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> DRK6XQ0VHN -> Combined)
+AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> OTTPL -> Combined)
 ---------------------------------------------------------
 * শুধু নির্ধারিত চ্যানেলগুলোর Stream URL (url) এবং Source (playlist নাম) আপডেট করে।
 * name, category, logo, status, backups — কিছুই বদলায় না; কোনো চ্যানেল মোছা হয় না।
 * প্রতিটা লিংক ব্রাউজারে সত্যিই চালিয়ে দেখা হয় (ভিডিও + অডিও দুটোই থাকতে হবে)।
-* ক্রম: বর্তমান লিংক -> Ayna -> Jago -> Test -> DRK6XQ0VHN -> Combined (বর্তমান লিংক চললে কিছুই বদলায় না)।
+* ক্রম: বর্তমান লিংক -> Ayna -> Jago -> Test -> OTTPL -> Combined (বর্তমান লিংক চললে কিছুই বদলায় না)।
+* কোন স্ট্রিম অটো-আপডেটের আওতায় আছে তা ঠিক হয় অবস্থান দেখে: মেইনের Source box এ প্লেলিস্টের নাম (বা লিংকটা কোনো প্লেলিস্টে) থাকলে মেইনে কাজ হয়; না থাকলে ও Backup 1 এ থাকলে Backup 1 এ কাজ হয়। কখনো নতুন Backup তৈরি করা হয় না; logo কখনো ছোঁয়া হয় না।
 * কোনো লিংকই না চললে বর্তমান লিংক ও Source যেমন আছে তেমনই থাকে।
 * "UPDATE AUTOMATICALLY" চাপলে সব চ্যানেল নতুন করে চেক হয়; কোনো টাইমার/অটো রান নেই: শুধু বাটনে চাপলে (বা চ্যানেলের ⚡ চাপলে শুধু সেই চ্যানেল) চেক ও আপডেট হয়। ব্যর্থ লিংক ২ বার চেক করে তবেই বাদ যায়।
 * URL বদলালে Admin Panel-এর বিদ্যমান Auto Save দিয়েই সেভ হয়।
@@ -3031,6 +3032,7 @@ AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> DRK6XQ0VHN -> Combined)
     A("Site Name")                  → Ayna playlist-এ একই নাম
     A("Site Name","Playlist Name")  → নাম আলাদা হলে
     J(...)                          → Jago playlist-এর জন্য, একই নিয়ম
+    P("test","Site Name","Playlist Name",["অন্য নাম"],true) → যেকোনো playlist (ayna/jago/test/ott/comb); শেষের true = Backup 1 এ থাকলে একবার মেইনে এনে দেবে
     J("Name","Name",2)              → playlist-এ একই নামে একাধিক থাকলে ২য়টা
 =========================================================
 -->
@@ -3042,14 +3044,15 @@ var SOURCES={
   ayna:{label:"Ayna OTT",url:"https://raw.githubusercontent.com/sm-monirulislam/AynaOTT_Auto_Update_Playlist/refs/heads/main/aynaott.m3u"},
   jago:{label:"Jago BD", url:"https://raw.githubusercontent.com/sm-monirulislam/jago_bd_auto_update_playlist-/refs/heads/main/jago_bd_main.m3u"},
   test:{label:"Test",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/test_playlist.m3u"},
-  drk:{label:"DRK6XQ0VHN",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u"},
+  ott:{label:"OTTPL",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u"},
   comb:{label:"Combined",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/Combined_Live_TV.m3u"}
 };
 // বর্তমান লিংক আগে চেক হয়; না চললে এই ক্রমে একটার পর একটা চেক হয়। কোনোটাই না চললে Combined।
-var PRIORITY=["ayna","jago","test","drk"];
+var PRIORITY=["ayna","jago","test","ott"];
 
 function A(site,pl,occ){return {siteName:site,playlistName:pl||site,source:"ayna",occurrence:occ||1};}
 function J(site,pl,occ){return {siteName:site,playlistName:pl||site,source:"jago",occurrence:occ||1};}
+function P(src,site,pl,alt,adopt){return {siteName:site,playlistName:pl||site,source:src,occurrence:1,alt:alt||[],adopt:!!adopt};}
 
 var AUTO_UPDATE_CHANNELS=[
   // ---- Ayna OTT ----
@@ -3076,7 +3079,17 @@ var AUTO_UPDATE_CHANNELS=[
   J("Amar Digital","IN-Amar Digital"),
   J("Zodiak TV","IN-Zodiak TV"),
   J("JaTV"),J("Movie Bangla"),
-  J("Music Bangla","Music Bangla",2)
+  J("Music Bangla","Music Bangla",2),
+  // ---- Test / OTTPL / Combined (আগে Backup 1 এ ছিল, এখন মেইনে) ----
+  P("test","Discovery Kids","Discovery Kids",[],true),
+  P("ott","Sony Entertainment","Sony Entertainmaint HD",["Sony Entertainment"],true),
+  P("test","Sony BBC Earth","Sony BBC Earth",[],true),
+  P("ott","Sony SAB HD","Sony SAB HD",["Sony SAB"],true),
+  P("ott","ZEE Cinema HD","Zee Cinema HD",["Zee Cinema"],true),
+  P("test","EPTV HD","EPTV HD",["EP TV"],true),
+  P("ayna","Shemaroo TV","Shemaroo TV",[],true),
+  P("test","Shemaroo Umang","Shemaroo Umang",[],true),
+  P("comb","Sonar Bangla","Sonar Bangla",[],true)
 ];
 
 var CARD_VISIBLE_MS=6500;
@@ -3119,15 +3132,26 @@ function regMain(out,name){
   var st=name.replace(/^\s*in\s*[\u2013\u2014-]\s*/i,"");
   if(st!==name){var c2=canon(st);if(c2&&!out.mainName[c2])out.mainName[c2]=name;}
 }
-// প্লেলিস্টে (Ayna → Jago) যে চ্যানেলের মূল স্ট্রিম আছে, সেটাকে অটো-আপডেটে ধরা হয় (ব্যাকআপ এন্ট্রি ধরা হয় না)
+// কোনো স্লট (মেইন বা Backup 1) অটো-আপডেটের আওতায় কিনা: Source box এ প্লেলিস্টের নাম আছে, অথবা লিংকটা কোনো প্লেলিস্টে আছে
+function slotOwned(url,source,parsed){return !!(playlistOfUrl(parsed,url)||srcByLabel(source));}
+function slotKey(url,source,parsed){
+  var k=srcByLabel(source);if(k)return k;
+  var u=String(url||"").trim().replace(/^https?:\/\//i,"");if(!u)return "";
+  var order=["ayna","jago","test","ott","comb"];
+  for(var i=0;i<order.length;i++){var pl=parsed[order[i]];if(pl&&pl.urlSet&&pl.urlSet[u])return order[i];}
+  return "";
+}
+// মেইন স্ট্রিম অটো-আপডেটের আওতায় থাকলে তার জন্য কনফিগ (প্লেলিস্টে মূল নাম থাকলে সেটা, নইলে বর্তমান Source/লিংক থেকে)
 function discoverCfg(ch,parsed){
   var nm=String((ch&&ch.name)||"").trim();if(!nm||skipCh(ch))return null;
-  var order=["ayna","jago"];
+  var order=["ayna","jago","test","ott"];
   for(var k=0;k<order.length;k++){
     var pl=parsed[order[k]];if(!pl||!pl.mainName)continue;
     var orig=pl.mainName[canon(nm)];
     if(orig)return {siteName:nm,playlistName:orig,source:order[k],occurrence:1,discovered:true};
   }
+  var sk=slotKey(ch.url,ch.source,parsed);
+  if(sk&&parsed[sk])return {siteName:nm,playlistName:nm,source:sk,occurrence:1,discovered:true};
   return null;
 }
 function parsePlaylist(text){
@@ -3183,12 +3207,13 @@ function lookupUrls(p,cfg){
 function srcByLabel(v){
   v=String(v||"").trim();if(!v)return "";
   var last=v.split(/\s*\u2192\s*/).pop().trim().toLowerCase(),ks=Object.keys(SOURCES);
+  if(last==="drk6xq0vhn")return "ott"; // আগের সেভ করা পুরনো নাম = এখন OTTPL
   for(var i=0;i<ks.length;i++){if(SOURCES[ks[i]].label.toLowerCase()===last)return ks[i];}
   return "";
 }
 function playlistOfUrl(parsed,url){
   var u=String(url||"").trim().replace(/^https?:\/\//i,"");if(!u)return "";
-  var order=["ayna","jago","test","drk","comb"];
+  var order=["ayna","jago","test","ott","comb"];
   for(var i=0;i<order.length;i++){var pl=parsed[order[i]];if(pl&&pl.urlSet&&pl.urlSet[u])return SOURCES[order[i]].label;}
   return "";
 }
@@ -3196,7 +3221,7 @@ function skipCh(ch){
   try{if(typeof isSiteChannel==="function"&&isSiteChannel(ch))return true;}catch(e){}
   return /radio/i.test(String((ch&&ch.category)||""))||/radio/i.test(String((ch&&ch.name)||""));
 }
-// Backup 1 এর জন্য: বর্তমান ব্যাকআপ → Ayna → Jago → Test → DRK6XQ0VHN → Combined
+// Backup 1 এর জন্য: বর্তমান ব্যাকআপ → Ayna → Jago → Test → OTTPL → Combined
 function buildBackupCands(cfg,parsed,curB,mainUrl){
   var c=[],seen=Object.create(null);
   function add(u,src,tier){
@@ -3423,7 +3448,7 @@ function friendly(w){
     .replace(/Stream error: levelLoadTimeOut/g,"Stream list too slow (levelLoadTimeOut)")
     .replace(/Stream error: fragLoadTimeOut/g,"Video data too slow (fragLoadTimeOut)");
 }
-var LBL_RX=/^(Ayna OTT|Jago BD|Test|DRK6XQ0VHN|Combined)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|DRK6XQ0VHN|Combined))?$/;
+var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined))?$/;
 
 /* ---------- main check + update ---------- */
 async function run(reason,only){
@@ -3466,31 +3491,56 @@ async function run(reason,only){
     var canProbe=probeAvailable(),force=true;
     state.probe=state.probe||{};
 
-    // ---- (১) মূল স্ট্রিম Ayna/Jago প্লেলিস্টে আছে → মূল লিংক আপডেট ----
-    var autoMap=Object.create(null),extraAuto={},autoB={};
+    // ---- (১) কোন স্ট্রিম অটো-আপডেটের আওতায়: অবস্থান দেখে ঠিক হয় (মেইন নাকি Backup 1) ----
+    var autoMap=Object.create(null),extraAuto={},autoB={},explicit=Object.create(null),swapped=0;
+    state.adopted=state.adopted||{};
     AUTO_UPDATE_CHANNELS.forEach(function(cfg){
       var ix=findIdx(cfg);
       if(ix<0){if(!single)results[cfg.siteName]={r:"other",why:"Not found on site"};return;}
-      if(!autoMap[ix])autoMap[ix]=cfg;
+      if(!explicit[ix])explicit[ix]=cfg;
     });
     CHANNELS.forEach(function(ch,ix){
-      if(autoMap[ix])return;
-      var dc=discoverCfg(ch,parsed);
-      // মূল লিংক সত্যিই প্লেলিস্ট থেকে এসেছে কিনা: বর্তমান লিংক কোনো প্লেলিস্টে আছে, অথবা Source box এ প্লেলিস্টের নাম বসানো আছে।
-      // না হলে (যেমন মূল লিংক অন্য প্রোভাইডারের, প্লেলিস্টেরটা Backup এ) মূল লিংক ধরা হয় না → Backup 1 নিয়মে যায়।
-      if(dc&&(playlistOfUrl(parsed,ch.url)||srcByLabel(ch.source)))autoMap[ix]=dc;
+      var ex=explicit[ix];
+      if(!ex&&skipCh(ch))return;
+      var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null;
+      var mOwn=slotOwned(ch.url,ch.source,parsed);
+      var bOwn=!!(b0&&slotOwned(b0.url,b0.source,parsed));
+      if(mOwn){ // মেইন অটো-আপডেটের আওতায় → মেইনে কাজ
+        var c1=ex||discoverCfg(ch,parsed);
+        if(c1){autoMap[ix]=c1;return;}
+      }
+      if(ex){
+        if(!bOwn){autoMap[ix]=ex;return;} // অটো-আপডেট স্ট্রিম কোথাও নেই → তালিকা অনুযায়ী মেইনে
+        // মেইনে অন্য (ম্যানুয়াল) স্ট্রিম, অটো-আপডেট স্ট্রিম Backup 1 এ
+        var ak=norm(ch.name);
+        if(ex.adopt&&!state.adopted[ak]&&(!single||(!isB&&ix===only.idx)||(isB&&ix===only.idx))&&b0){
+          // একবার: Backup 1 কে মেইনে আনা (🔝 বাটনের মতোই; আগের মেইন Backup 1 এ নেমে যায়, কিছু হারায় না)
+          var old={url:ch.url||"",source:ch.source||"",status:ch.status||"LIVE"};
+          ch.url=b0.url||"";ch.source=b0.source||"";ch.status=b0.status||"LIVE";
+          if(old.url||old.source)ch.backups[0]={url:old.url,source:old.source,status:old.status};else ch.backups.splice(0,1);
+          state.adopted[ak]=1;swapped++;
+          autoMap[ix]=ex;return;
+        }
+        // নইলে: আপনি যেখানে রেখেছেন (Backup 1) সেখানেই কাজ হবে — নিচে (২)
+      }
     });
+    if(swapped){renderAdmin();renderChannels();scheduleAutoSave();}
     if(single&&!isB&&!autoMap[only.idx]){
       var nm0=String((CHANNELS[only.idx]&&CHANNELS[only.idx].name)||"Channel");
-      focusName=nm0;results[nm0]={r:"other",why:"Main stream not found in Ayna OTT / Jago BD playlist"};
+      focusName=nm0;results[nm0]={r:"other",why:"Main stream is not auto-updated (Source box has no playlist name and link is not in any playlist)"};
     }
+    // ⚡ চিহ্নের জন্য: কোন চ্যানেলের মেইন অটো-আপডেটের আওতায়
+    Object.keys(autoMap).forEach(function(k){
+      var ch=CHANNELS[+k],cf=autoMap[k];if(!ch)return;
+      var kk=slotKey(ch.url,ch.source,parsed)||cf.source;
+      extraAuto[norm(ch.name)]=(SOURCES[kk]||SOURCES[cf.source]).label;
+    });
 
     var plan=[],bplan=[],jobs=[],checks=[];
     Object.keys(autoMap).forEach(function(k){
       var ix=+k;
       if(skipCh(CHANNELS[ix])&&autoMap[k].discovered)return;
       var cfg=autoMap[k],ch=CHANNELS[ix],nm=cfg.siteName;
-      if(cfg.discovered)extraAuto[norm(ch.name)]=SOURCES[cfg.source].label;
       if(single&&(isB||ix!==only.idx))return;
       if(single)focusName=nm;
       if(!parsed[cfg.source]){results[nm]={r:"other",why:SOURCES[cfg.source].label+" playlist unavailable"};return;}
@@ -3507,7 +3557,9 @@ async function run(reason,only){
       var cfgB={siteName:nm,playlistName:nm};
       var mainUrl=String(ch.url||"").trim();
       var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null;
-      var curB=b0?String(b0.url||"").trim():"";
+      if(!b0)return; // Backup 1 না থাকলে কখনো নতুন বানানো হয় না
+      var curB=String(b0.url||"").trim();
+      if(!slotOwned(curB,b0.source,parsed))return; // Backup 1 অটো-আপডেটের আওতায় না থাকলে ছোঁয়া হয় না
       var cands=buildBackupCands(cfgB,parsed,curB,mainUrl);
       if(!cands.some(function(c){return c.src!=="current";})){
         if(single&&isB&&ix===only.idx){focusName=nm+" (Backup 1)";results[focusName]={r:"other",why:"Not found in any playlist"};}
@@ -3616,8 +3668,8 @@ async function run(reason,only){
       if(w.src!=="current"&&w.url!==pl.cur){
         (state.prev[nm]=state.prev[nm]||{}).url=pl.cur;
         if(!Array.isArray(ch.backups))ch.backups=[];
-        if(ch.backups[0])ch.backups[0].url=w.url;
-        else ch.backups.unshift({url:w.url,source:label,status:"LIVE"});
+        if(!ch.backups[0]){results[nm]={r:"other",why:"No Backup 1 on this channel, nothing created"};return;}
+        ch.backups[0].url=w.url;
         changed=true;bChanged++;bTouched=true;
       }
       var bb=ch.backups&&ch.backups[0];
@@ -3639,8 +3691,8 @@ async function run(reason,only){
     state.confirmed=nc;confirmedRef=nc;
     state.channels=results;
     var complete=!!(parsed.ayna&&parsed.jago);
-    if(single||!complete)state.auto=Object.assign({},state.auto||{},extraAuto);else state.auto=extraAuto;
-    if(single||!complete)state.autoB=Object.assign({},state.autoB||{},autoB);else state.autoB=autoB;
+    if(!complete)state.auto=Object.assign({},state.auto||{},extraAuto);else state.auto=extraAuto;
+    if(!complete)state.autoB=Object.assign({},state.autoB||{},autoB);else state.autoB=autoB;
     autoExtra=state.auto;autoBSet=state.autoB;
     Object.keys(parsed).forEach(function(k){state.stamps[k]=parsed[k].stamp;});
     if(!single){state.lastCheck=now;state.changedCount=changedCount;}
@@ -3841,7 +3893,8 @@ function renderDetails(){
 function autoNameSet(){
   var set=Object.create(null);
   Object.keys(autoExtra||{}).forEach(function(k){set[k]=autoExtra[k]||1;});
-  AUTO_UPDATE_CHANNELS.forEach(function(c){var lb=SOURCES[c.source]?SOURCES[c.source].label:"";set[norm(c.siteName)]=lb||1;(c.alt||[]).forEach(function(a){set[norm(a)]=lb||1;});});
+  // একবারও চেক না চালালে তালিকা থেকে; চালানোর পর থেকে শুধু আসল অবস্থান (মেইন কিনা) অনুযায়ী
+  if(!loadState().lastCheck&&!Object.keys(autoExtra||{}).length)AUTO_UPDATE_CHANNELS.forEach(function(c){var lb=SOURCES[c.source]?SOURCES[c.source].label:"";set[norm(c.siteName)]=lb||1;});
   return set;
 }
 function directStat(el){
