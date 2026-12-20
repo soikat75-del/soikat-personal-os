@@ -1352,6 +1352,7 @@ async function loadCentralData(){
   try{
     const data = await apiJsonp({action:"get"});
     if(!data || !data.ok) throw new Error((data&&data.error)||"Central data unavailable");
+    try{ if(window.__soikatApplyMeta) window.__soikatApplyMeta(data); }catch(e){}
     // Do not replace active admin data if the user has already started editing.
     // The admin form is the source of truth once editing has begun.
     if(adminEditVersion===0){
@@ -3395,10 +3396,25 @@ function probeStream(rawUrl,opt){
 }
 var probeImpl=probeStream;
 function sleepMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
+var hiddenCount=0;
+function waitVisible(){return new Promise(function(res){if(!document.hidden)return res();var f=function(){if(!document.hidden){document.removeEventListener("visibilitychange",f);res();}};document.addEventListener("visibilitychange",f);});}
+document.addEventListener("visibilitychange",function(){if(document.hidden)hiddenCount++;else if(busy||pubBusy)wakeOn();});
+var wakeLockObj=null;
+async function wakeOn(){try{if(navigator.wakeLock&&!wakeLockObj&&!document.hidden){wakeLockObj=await navigator.wakeLock.request("screen");wakeLockObj.addEventListener("release",function(){wakeLockObj=null;});}}catch(e){wakeLockObj=null;}}
+function wakeOff(){try{if(wakeLockObj)wakeLockObj.release();}catch(e){}wakeLockObj=null;}
 async function probeOnce(url,opt){
   await probeSlot();
-  try{return await probeImpl(url,opt);}
-  catch(e){return {ok:false,why:String((e&&e.message)||e)};}
+  try{
+    var r=null;
+    // স্ক্রিন অফ/অ্যাপ ব্যাকগ্রাউন্ডে গেলে ভিডিও থেমে যায় → ভুয়া "ডেড" ধরা হত। তাই পেজ দৃশ্যমান না হওয়া পর্যন্ত অপেক্ষা, আর চেকের মাঝে হিডেন হলে আবার চেক।
+    for(var t=0;t<4;t++){
+      await waitVisible();
+      var h0=hiddenCount;
+      try{r=await probeImpl(url,opt);}catch(e){r={ok:false,why:String((e&&e.message)||e)};}
+      if(r.ok||(h0===hiddenCount&&!document.hidden))break;
+    }
+    return r;
+  }
   finally{probeFree();}
 }
 // ব্যর্থ হলে ৩ সেকেন্ড পরে আরেকবার চেক; দুবারই ব্যর্থ হলে তবেই ব্যর্থ ধরা হয় (এক-দুবারের গ্লিচে প্রায়োরিটি লিংক যেন না বদলায়)
@@ -3660,7 +3676,7 @@ async function run(reason,only){
     var rn=norm((CHANNELS[only.idx]&&CHANNELS[only.idx].name)||"");
     if(rn){rowKey=(isB?"b|":"")+rn;rowStat[rowKey]={k:"run",text:"\u23F3 Checking"+(isB?" Backup 1":" this channel")+"\u2026"};}
   }
-  clearTimeout(cardTimer);flash=null;progress=null;busy=true;busyIdx=single?only.idx:-1;busyB=isB;busyCat=catOnly;catFlash=null;renderHeader();
+  clearTimeout(cardTimer);flash=null;progress=null;busy=true;wakeOn();busyIdx=single?only.idx:-1;busyB=isB;busyCat=catOnly;catFlash=null;renderHeader();
   var state=loadState(),now=Date.now(),errors=[],warns=[],anyChange=false,changedCount=0,focusName="";
   var results=partial?(state.channels||{}):{};
   state.confirmed=state.confirmed||{};confirmedRef=state.confirmed;
@@ -3746,6 +3762,13 @@ async function run(reason,only){
       if(!parsed[cfg.source]){results[nm]={r:"other",why:SOURCES[cfg.source].label+" playlist unavailable"};return;}
       var cur=String(ch.url||"").trim();
       var pl={kind:"main",cfg:cfg,idx:ix,name:ch.name,cur:cur,curSrc:String(ch.source||""),fromL:(srcByLabel(ch.source)?SOURCES[srcByLabel(ch.source)].label:(playlistOfUrl(parsed,cur)||"")),cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
+      if(single&&only.alt){
+        state.altSeen=state.altSeen||{};
+        var akM=norm(ch.name),seenM=state.altSeen[akM]||[];
+        pl.alt=true;pl.altKey=akM;
+        pl.cands=pl.cands.filter(function(c){return c.url!==cur&&seenM.indexOf(c.url)<0;});
+        if(!pl.cands.length){delete state.altSeen[akM];results[nm]={r:"other",why:"No other link available in the playlists (alternative list reset, press again to cycle)"};return;}
+      }
       if(!pl.cands.length){results[nm]={r:"other",why:"Not found in any playlist"};return;}
       plan.push(pl);jobs.push({t:"auto",p:pl});
     });
@@ -3769,6 +3792,13 @@ async function run(reason,only){
       if(single&&!(isB&&ix===only.idx))return;
       if(single)focusName=nm+" (Backup 1)";
       var pl={kind:"b1",cfg:{source:"ayna"},idx:ix,name:ch.name,mainUrl:mainUrl,cur:curB,curSrc:String(b0.source||""),fromL:(srcByLabel(b0.source)?SOURCES[srcByLabel(b0.source)].label:(playlistOfUrl(parsed,curB)||"")),cands:cands,win:null,fails:[]};
+      if(single&&only.alt){
+        state.altSeen=state.altSeen||{};
+        var akB="b|"+norm(nm),seenB=state.altSeen[akB]||[];
+        pl.alt=true;pl.altKey=akB;
+        pl.cands=pl.cands.filter(function(c){return c.url!==curB&&seenB.indexOf(c.url)<0;});
+        if(!pl.cands.length){delete state.altSeen[akB];results[nm+" (Backup 1)"]={r:"other",why:"No other link available in the playlists (alternative list reset, press again to cycle)"};return;}
+      }
       bplan.push(pl);jobs.push({t:"auto",p:pl});
     });
 
@@ -3821,12 +3851,18 @@ async function run(reason,only){
       var i=pl.idx,ch=CHANNELS[i];
       if(!ch||norm(ch.name)!==norm(pl.name)){results[nm]={r:"other",why:"Edited during update, skipped"};return;}
       if(String(ch.url||"").trim()!==pl.cur){results[nm]={r:"other",why:"Edited during update, skipped"};return;}
+      if(!pl.win&&pl.alt){
+        if(state.altSeen)delete state.altSeen[pl.altKey];
+        results[nm]={r:"other",why:"No other working link found \u2014 current link kept (alternative list reset)"};
+        return;
+      }
       if(!pl.win){
         var fw=(pl.failWhy&&pl.failWhy[pl.cur])||"";
         results[nm]={r:"failed",why:pl.err?("Check error: "+pl.err):("No working link found, kept current"+(pl.fails.length?" \u2014 "+pl.fails.join(" | "):"")),
           cu:(pl.cur&&fw)?pl.cur:"",cw:fw,kd:"main"};
         return;
       }
+      if(pl.alt){state.altSeen=state.altSeen||{};state.altSeen[pl.altKey]=[pl.cur].concat(state.altSeen[pl.altKey]||[]).slice(0,25);}
       var w=pl.win,label="";
       if(w.src==="current")label=playlistOfUrl(parsed,pl.cur)||(srcByLabel(ch.source)?SOURCES[srcByLabel(ch.source)].label:"");
       else label=SOURCES[w.src].label;
@@ -3861,12 +3897,18 @@ async function run(reason,only){
       if(!ch||norm(ch.name)!==norm(pl.name)){results[nm]={r:"other",why:"Edited during update, skipped"};return;}
       var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null;
       if(String(b0?b0.url||"":"").trim()!==pl.cur||String(ch.url||"").trim()!==pl.mainUrl){results[nm]={r:"other",why:"Edited during update, skipped"};return;}
+      if(!pl.win&&pl.alt){
+        if(state.altSeen)delete state.altSeen[pl.altKey];
+        results[nm]={r:"other",why:"No other working link found \u2014 current link kept (alternative list reset)"};
+        return;
+      }
       if(!pl.win){
         var fw=(pl.failWhy&&pl.failWhy[pl.cur])||"";
         results[nm]={r:"failed",why:pl.err?("Check error: "+pl.err):("No working link found, kept current"+(pl.fails.length?" \u2014 "+pl.fails.join(" | "):"")),
           cu:(pl.cur&&fw)?pl.cur:"",cw:fw,kd:"b1"};
         return;
       }
+      if(pl.alt){state.altSeen=state.altSeen||{};state.altSeen[pl.altKey]=[pl.cur].concat(state.altSeen[pl.altKey]||[]).slice(0,25);}
       var w=pl.win,label="";
       if(w.src==="current")label=playlistOfUrl(parsed,pl.cur)||(b0&&srcByLabel(b0.source)?SOURCES[srcByLabel(b0.source)].label:"");
       else label=SOURCES[w.src].label;
@@ -3888,7 +3930,7 @@ async function run(reason,only){
       anyChange=true;if(urlChanged.length||bChanged)state.lastChange=now;
       if(catOnly)needPub=true;else scheduleAutoSave(); // বিদ্যমান Auto Save
     }
-    if(canProbe&&!single){try{await updateHealth(state,inCat);}catch(e){}}
+    if(canProbe){try{var sCh=single?CHANNELS[only.idx]:null;await updateHealth(state,single?function(c){return c===sCh;}:inCat);}catch(e){}}
     if(catOnly&&needPub){
       var dfs=[];
       plan.forEach(function(pl){var ch=CHANNELS[pl.idx];if(!ch||norm(ch.name)!==norm(pl.name))return;
@@ -3916,6 +3958,8 @@ async function run(reason,only){
   }
   state.errors=errors.concat(warns.map(function(w){return w+" (optional)";}));
   saveState(state);
+  pushMeta(state);
+  wakeOff();
   progress=null;busy=false;busyIdx=-1;busyB=false;busyCat="";
   if(catOnly){
     var fN=(plan||[]).concat(bplan||[]).filter(function(p){return !p.win;}).length;
@@ -3934,10 +3978,10 @@ async function run(reason,only){
       var tm="";try{tm=new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hour12:true});}catch(e2){}
       var pf=isB?"Backup 1: ":"",st;
       if(errors.length)st={k:"err",text:"\u274C Update failed: "+errors[0]};
-      else if(rr.r==="changed")st={k:"ok",text:"\u2705 "+pf+"Updated"+(rr.route?" \u2014 "+rr.route:"")};
-      else if(rr.r==="unchanged")st={k:"ok",text:"\u2705 "+pf+"No change needed \u2014 link is working"+(rr.route?" ("+rr.route+")":"")};
+      else if(rr.r==="changed")st={k:"ok",alt:1,text:"\u2705 "+pf+"Updated"+(rr.route?" \u2014 "+rr.route:"")};
+      else if(rr.r==="unchanged")st={k:"ok",alt:1,text:"\u2705 "+pf+"No change needed \u2014 link is working"+(rr.route?" ("+rr.route+")":"")};
       else if(rr.r==="failed")st={k:"warn",text:"\u26A0 "+pf+friendly(rr.why||"No working link found, kept current"),cu:rr.cu||"",key:focusName};
-      else st={k:"warn",text:"\u2139 "+pf+friendly(rr.why||"Skipped")};
+      else st={k:"warn",alt:(rr.why&&/No other/.test(rr.why))?1:0,text:"\u2139 "+pf+friendly(rr.why||"Skipped")};
       st.text+=tm?"  \u00B7  "+tm:"";
       rowStat[rowKey]=st;
     }
@@ -3967,6 +4011,7 @@ function confirmChannel(key,undo){
   }
   confirmedRef=s.confirmed;
   saveState(s);renderDetails();markAutoRows();
+  pushMeta(s);
 }
 
 /* ---------- UI ---------- */
@@ -4078,6 +4123,8 @@ function renderStats(){
   var el=document.querySelector("#adminModal [data-aus-stats]");if(!el)return;
   var hd=healthData();
   el.innerHTML=[["live","LIVE"],["dead","DEAD"],["fix","NEED TO FIX"]].map(function(x){return '<button type="button" class="aus-stat '+x[0]+'" data-aus-health="'+x[0]+'"><b>'+(hd.has?hd[x[0]].length:"\u2014")+'</b><span>'+x[1]+'</span></button>';}).join("");
+  var hm=document.getElementById("ausHealthModal");
+  if(hm&&hm.classList.contains("show")&&hm.dataset.kind)openHealth(hm.dataset.kind);
 }
 function renderHeader(){try{renderCatBtn();}catch(e){}
   var box=ensureBox();if(!box)return;
@@ -4161,7 +4208,7 @@ function directStat(el){
   return null;
 }
 function paintStat(host,rs,old){
-  var sig=rs?(rs.k+"|"+rs.text+"|"+(rs.cu||"")):"";
+  var sig=rs?(rs.k+"|"+rs.text+"|"+(rs.cu||"")+"|"+(rs.alt?1:0)):"";
   if(!rs){if(old)old.remove();return;}
   var el=old;
   if(!el){el=document.createElement("div");host.appendChild(el);}
@@ -4175,11 +4222,18 @@ function paintStat(host,rs,old){
       a.textContent="\u2714 It's playing \u2014 confirm";
       el.appendChild(a);
     }
+    if(rs.alt){
+      var b=document.createElement("a");b.href="#";b.className="aus-confirm aus-alt";
+      b.title="Link works, but find a different working link from the playlists";
+      b.textContent="\u21BB Still want alternative";
+      el.appendChild(b);
+    }
   }
 }
 function markAutoRows(){
   var host=document.getElementById("adminRows");if(!host)return;
   injectStyle();
+  try{renderStats();}catch(e){}
   host.classList.toggle("aus-busy",!!busy);
   var set=autoNameSet();
   var rows=host.querySelectorAll(".admin-row");
@@ -4237,6 +4291,14 @@ function markAutoRows(){
   if(host){
     host.addEventListener("click",function(e){
       var t=e.target;if(!t||!t.closest)return;
+      var alt=t.closest(".aus-alt");
+      if(alt){
+        e.preventDefault();e.stopPropagation();
+        var arow=alt.closest(".admin-row"),aix=arow?parseInt(arow.getAttribute("data-row"),10):NaN;
+        if(isNaN(aix)||busy)return;
+        run("channel",{idx:aix,backup:!!alt.closest(".admin-backup-row"),alt:true});
+        return;
+      }
       var cf=t.closest(".aus-confirm");
       if(cf){e.preventDefault();e.stopPropagation();confirmChannel(cf.getAttribute("data-key"),false);return;}
       var b=t.closest(".aus-badge");
@@ -4314,7 +4376,7 @@ async function publicUpdate(ch0,say){
   if(pubBusy){say("\u23F3 আরেকটা আপডেট চলছে, একটু অপেক্ষা করুন…");return;}
   if(busy){say("\u2139 অ্যাডমিন প্যানেলের অটো আপডেট চলছে, শেষ হলে আবার চেষ্টা করুন।");return;}
   if(!probeAvailable()){say("\u2139 এই ব্রাউজারে স্ট্রিম চেক করা যাচ্ছে না।");return;}
-  pubBusy=true;
+  pubBusy=true;wakeOn();
   try{
     say("\u23F3 নতুন লিংক খোঁজা ও চেক করা হচ্ছে… (১-২ মিনিট লাগতে পারে)");
     var fresh=await apiJsonp({action:"get"});
@@ -4358,7 +4420,7 @@ async function publicUpdate(ch0,say){
     setTimeout(function(){try{playChannelInPage(loc||Object.assign({},ch0,{url:w.url,source:label}));}catch(e){}},700);
   }catch(e){
     say("\u274C আপডেট করা যায়নি, পরে আবার চেষ্টা করুন।");
-  }finally{pubBusy=false;}
+  }finally{pubBusy=false;wakeOff();}
 }
 document.addEventListener("click",function(e){
   var a=e.target&&e.target.closest&&e.target.closest("[data-selffix-go]");
@@ -4367,6 +4429,68 @@ document.addEventListener("click",function(e){
   var box=a.closest("[data-selffix]");
   publicUpdate(window.__curPlayCh,function(t){if(box)box.textContent=t;});
 },true);
+
+/* ---------- সেন্ট্রাল meta (Last Update / Changed / health) ---------- */
+var metaSupported=false;
+function applyCentralMeta(d){
+  if(!d||!d.ok)return;
+  if(d.metaSupported)metaSupported=true;
+  var m=d.meta;if(!m||typeof m!=="object"||busy||pubBusy)return;
+  var s=loadState();
+  if(s.metaDirty){pushMeta(s);return;} // লোকালে নতুন ডেটা আগে সেন্ট্রালে যায়নি
+  if(s.metaAt&&m.savedAt&&m.savedAt<=s.metaAt)return;
+  s.lastCheck=m.lastCheck||0;s.lastChange=m.lastChange||0;
+  s.changedCount=typeof m.changedCount==="number"?m.changedCount:0;
+  if(m.stamps)s.stamps=m.stamps;
+  if(m.health)s.health=m.health;
+  if(m.results&&typeof m.results==="object")s.channels=m.results;
+  if(Array.isArray(m.errors))s.errors=m.errors;
+  if(m.auto&&typeof m.auto==="object"){s.auto=m.auto;autoExtra=m.auto;}
+  if(m.autoB&&typeof m.autoB==="object"){s.autoB=m.autoB;autoBSet=m.autoB;}
+  if(m.confirmed&&typeof m.confirmed==="object"){s.confirmed=m.confirmed;confirmedRef=s.confirmed;}
+  s.metaAt=m.savedAt||Date.now();
+  saveState(s);
+  try{renderHeader();renderDetails();}catch(e){}
+}
+async function pushMeta(s){
+  if(!metaSupported)return;
+  var meta={v:1,savedAt:Date.now(),lastCheck:s.lastCheck||0,lastChange:s.lastChange||0,
+    changedCount:typeof s.changedCount==="number"?s.changedCount:0,stamps:s.stamps||{},health:s.health||{},
+    results:s.channels||{},errors:(s.errors||[]).slice(0,10),auto:s.auto||{},autoB:s.autoB||{},confirmed:s.confirmed||{}};
+  try{await saveCentralPost({action:"saveMeta",meta:meta});s.metaAt=meta.savedAt;s.metaDirty=false;}
+  catch(e){s.metaDirty=true;}
+  saveState(s);
+}
+window.__soikatApplyMeta=applyCentralMeta;
+(function(){
+  var _api=window.apiJsonp;
+  if(typeof _api!=="function")return;
+  window.apiJsonp=function(params){
+    var p=_api.apply(this,arguments);
+    if(params&&params.action==="get")p.then(function(d){try{applyCentralMeta(d);}catch(e){}},function(){});
+    return p;
+  };
+})();
+
+/* ---------- URL এডিট করলে শুধু সেই চ্যানেলের health আবার চেক ---------- */
+(function(){
+  var timers={};
+  document.addEventListener("input",function(e){
+    var t=e.target;if(!t||!t.closest)return;
+    var row=t.closest("#adminRows .admin-row");if(!row)return;
+    var isMain=t.getAttribute("data-key")==="url",isBk=t.getAttribute("data-backup-key")==="url";
+    if(!isMain&&!isBk)return;
+    var ix=parseInt(row.getAttribute("data-row"),10);if(isNaN(ix))return;
+    clearTimeout(timers[ix]);
+    timers[ix]=setTimeout(async function(){
+      var ch=CHANNELS[ix];if(!ch||busy||pubBusy||!probeAvailable())return;
+      var s=loadState();s.confirmed=s.confirmed||{};confirmedRef=s.confirmed;s.probe=s.probe||{};
+      try{await updateHealth(s,function(c){return c===ch;});}catch(err){return;}
+      var cur=loadState();cur.health=s.health;cur.probe=s.probe;saveState(cur);
+      renderStats();pushMeta(cur);
+    },3500);
+  });
+})();
 
 window.__soikatAutoUrl={eligible:eligible,run:run,parsePlaylist:parsePlaylist,channels:AUTO_UPDATE_CHANNELS,buildCands:buildCands,resolveChannel:resolveChannel,setProbe:function(f){probeImpl=f;},SOURCES:SOURCES};
 })();
