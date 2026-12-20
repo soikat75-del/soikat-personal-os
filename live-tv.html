@@ -4072,6 +4072,7 @@ async function run(reason,only){
           var key=j.nm+" (Backup)",ch=j.ch,w=pl.win;
           if(CHANNELS[j.ix]!==ch||norm(ch.name)!==norm(j.nm))return;
           if(!w){results[key]={r:"other",why:"No working backup link found in any playlist"+(j.bi<0?" \u2014 no backup created":" \u2014 kept current")};return;}
+          autoB[norm(j.nm)]=1; // ব্যাকআপ অটো-আপডেটের আওতায় → ইউজারের "নিজেও আপডেট" লাইন দেখাবে
           if(!Array.isArray(ch.backups))ch.backups=[];
           var label=(w.src==="current")?(playlistOfUrl(parsed,j.cur)||""):SOURCES[w.src].label;
           if(j.bi<0){
@@ -4635,6 +4636,9 @@ function eligible(ch){
   try{
     if(!ch||!ch.url||skipCh(ch))return false;
     if(explicitFor(ch)||srcByLabel(ch.source))return true;
+    var nk=norm(ch.name);
+    // শেষ অটো-আপডেট চেকে যে চ্যানেলের মেইন বা ব্যাকআপ অটো-আপডেটের আওতায় পাওয়া গেছে (সেন্ট্রাল থেকে সবার কাছে আসে)
+    if(nk&&((autoExtra&&autoExtra[nk])||(autoBSet&&autoBSet[nk])))return true;
     // মেইন ম্যানুয়াল হলেও ব্যাকআপ অটো-আপডেটের আওতায় থাকলে (সোর্স = প্লেলিস্টের নাম) লাইনটা দেখায়
     var bs=Array.isArray(ch.backups)?ch.backups:[];
     for(var i=0;i<bs.length;i++){if(bs[i]&&srcByLabel(bs[i].source))return true;}
