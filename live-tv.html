@@ -3418,7 +3418,7 @@ async function probeOnce(url,opt){
   finally{probeFree();}
 }
 // ব্যর্থ হলে ৩ সেকেন্ড পরে আরেকবার চেক; দুবারই ব্যর্থ হলে তবেই ব্যর্থ ধরা হয় (এক-দুবারের গ্লিচে প্রায়োরিটি লিংক যেন না বদলায়)
-var confirmedRef=null;
+var confirmedRef=null,forcedRef=null;
 function failSig(w){return String(w||"").replace(/\s*\(2 tries\)/g,"").replace(/[0-9]+/g,"#").trim();}
 async function probeCached(url,force,cache){
   var c=cache[url],now=Date.now();
@@ -3434,6 +3434,12 @@ async function probeCached(url,force,cache){
   if(!r.ok&&confirmedRef&&confirmedRef[url]){
     if(confirmedRef[url].sig===failSig(r.why))r={ok:true,why:"Confirmed by you",ms:0,confirmed:true};
     else delete confirmedRef[url];
+  }
+  // FORCE LIVE: ব্যবহারকারী জোর করে লাইভ করেছে — লিংক নিজে ঠিক হলে চিহ্ন মুছে যায়, না হলে ২ দিন পর্যন্ত লাইভ ধরা হয়
+  if(forcedRef&&forcedRef[url]){
+    if(r.ok)delete forcedRef[url];
+    else if(Date.now()-forcedRef[url].t<2*864e5)r={ok:true,why:"Forced live by you",ms:0,confirmed:true};
+    else delete forcedRef[url];
   }
   var rec={ok:!!r.ok,why:r.why||"",ms:r.ms||0,t:Date.now(),v:2,confirmed:!!r.confirmed};
   cache[url]=rec;
@@ -3508,7 +3514,8 @@ function hKeys(){
   });
   return out;
 }
-async function updateHealth(state,inScope){
+var lastStatusChanges=[];
+async function updateHealth(state,inScope,sync){
   state.health=state.health||{};
   var keys=hKeys(),scope=[];
   CHANNELS.forEach(function(ch,i){if(keys[i]&&inScope(ch))scope.push({ch:ch,k:keys[i]});});
@@ -3547,38 +3554,92 @@ async function updateHealth(state,inScope){
     }
     state.health[x.k]={n:String(ch.name||"").trim(),s:st,b:fixB,c:String(ch.category||"").toUpperCase(),w:why};
   });
+  // 🟢/🔴 স্বয়ংক্রিয়: লাইভ = 🟢; DEAD ও NEED TO FIX = 🔴
+  var changed=0;
+  lastStatusChanges=[];
+  if(sync){
+    scope.forEach(function(x){
+      var h=state.health[x.k],want=(h&&h.s==="live")?"LIVE":"DEAD";
+      if(String(x.ch.status||"LIVE").toUpperCase()!==want){x.ch.status=want;changed++;lastStatusChanges.push({name:x.ch.name,status:want});}
+    });
+  }
+  return changed;
+}
+function refreshStatusIcons(){
+  var rows=document.querySelectorAll("#adminRows .admin-row");
+  for(var i=0;i<rows.length;i++){
+    var ch=CHANNELS[parseInt(rows[i].getAttribute("data-row"),10)],b=rows[i].querySelector(".admin-status-toggle");
+    if(!ch||!b)continue;
+    var dead=String(ch.status||"LIVE").toUpperCase()==="DEAD";
+    b.textContent=dead?"\uD83D\uDD34":"\uD83D\uDFE2";b.title=dead?"LIVE":"DEAD";
+  }
 }
 function healthData(){
-  var s=loadState(),h=s.health||{},out={live:[],dead:[],fix:[],revive:[],has:false},keys=hKeys();
+  var s=loadState(),h=s.health||{},out={live:[],dead:[],fix:[],has:false},keys=hKeys();
   keys.forEach(function(k,i){
     if(!k)return;
     var ch=CHANNELS[i],x=h[k],marked=String(ch.status||"LIVE").toUpperCase()==="DEAD";
     if(!x&&!marked)return;
-    var e=x?Object.assign({},x):{n:String(ch.name||"").trim(),s:"dead",b:[],c:String(ch.category||"").toUpperCase(),w:"Marked as dead"};
+    var e=x?Object.assign({},x):{n:String(ch.name||"").trim(),s:"dead",b:[],c:String(ch.category||"").toUpperCase(),w:"Not checked yet"};
     if(x)out.has=true;
-    e.ix=i;e.marked=marked;
-    // marked dead on the site but the stream works now -> counted by its real state, offered for MARK AS LIVE
-    if(marked&&x&&(x.s==="live"||x.s==="fix"))out.revive.push(e);
-    else if(marked)e.s="dead";
+    e.ix=i;
     if(out[e.s])out[e.s].push(e);
   });
-  ["live","dead","fix","revive"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
+  ["live","dead","fix"].forEach(function(k){out[k].sort(function(a,b){return a.n.localeCompare(b.n,"en",{sensitivity:"base",numeric:true});});});
   return out;
 }
-function afterMarkChange(kind){
-  renderAdmin();renderChannels();renderPublicCategories();
-  scheduleAutoSave();
-  renderStats();openHealth(kind);
+function chIndex(ix,name){
+  var c=CHANNELS[ix];if(c&&norm(c.name)===norm(name))return ix;
+  for(var i=0;i<CHANNELS.length;i++){if(norm(CHANNELS[i].name)===norm(name))return i;}
+  return -1;
 }
-function toggleMark(ix,kind){
-  var ch=CHANNELS[ix];if(!ch)return;
-  ch.status=String(ch.status||"LIVE").toUpperCase()==="DEAD"?"LIVE":"DEAD";
-  afterMarkChange(kind);
+function setHealthEntry(s,ix,st,b,w){
+  var k=hKeys()[ix],ch=CHANNELS[ix];if(!k||!ch)return;
+  s.health=s.health||{};
+  s.health[k]={n:String(ch.name||"").trim(),s:st,b:b||[],c:String(ch.category||"").toUpperCase(),w:w||""};
 }
-function markAllDead(){
-  var n=0;
-  healthData().dead.forEach(function(x){var ch=CHANNELS[x.ix];if(ch&&!x.marked){ch.status="DEAD";n++;}});
-  if(n)afterMarkChange("dead");
+var altBusy={};
+// ম্যানুয়াল অল্টারনেটিভ লিংক: চেক ছাড়াই সরাসরি মেইন + লাইভ। পুরনো মেইন (Source সহ) Backup 1 এ বসে, মোছা হয় না।
+function setAlternative(ix,name,raw){
+  ix=chIndex(ix,name);var ch=CHANNELS[ix];if(!ch)return;
+  var nk=norm(ch.name),url=String(raw||"").trim();
+  if(!url){rowStat[nk]={k:"warn",text:"\u2139 Paste an alternative stream link first"};renderStats();return;}
+  if(!/^https?:\/\//i.test(url))url="https://"+url;
+  var old={url:String(ch.url||"").trim(),source:String(ch.source||"").trim(),status:String(ch.status||"LIVE").toUpperCase()==="DEAD"?"DEAD":"LIVE"},moved=false;
+  if(old.url!==url){
+    if(!Array.isArray(ch.backups))ch.backups=[];
+    ch.backups=ch.backups.filter(function(b){return String((b&&b.url)||"").trim()!==url;});
+    if(old.url){ch.backups.unshift({url:old.url,source:old.source,status:old.status});moved=true;}
+    ch.url=url;ch.source="Manual";
+  }
+  ch.status="LIVE";
+  var s=loadState();
+  setHealthEntry(s,ix,"live",[],"");saveState(s);
+  rowStat[nk]={k:"ok",text:"\u2705 Set as the main stream \u2014 channel is live"+(moved?" (old link kept as Backup 1)":"")};
+  renderAdmin();renderChannels();renderPublicCategories();scheduleAutoSave();renderStats();pushMeta(s);
+}
+// FORCE LIVE: ভুল করে ডেড ধরা চ্যানেল জোর করে লাইভ
+function forceLive(ix,name){
+  ix=chIndex(ix,name);var ch=CHANNELS[ix];if(!ch)return;
+  var nk=norm(ch.name),u=String(ch.url||"").trim();
+  if(!u){rowStat[nk]={k:"warn",text:"\u2139 Add a stream link first"};renderStats();return;}
+  var s=loadState();s.forced=s.forced||{};s.probe=s.probe||{};
+  s.forced[u]={t:Date.now()};forcedRef=s.forced;
+  s.probe[u]={ok:true,why:"Forced live by you",ms:0,t:Date.now(),v:2,confirmed:true};
+  setHealthEntry(s,ix,"live",[],"");
+  ch.status="LIVE";
+  saveState(s);
+  delete rowStat[nk];
+  renderAdmin();renderChannels();renderPublicCategories();scheduleAutoSave();renderStats();pushMeta(s);
+}
+// NEED TO FIX: Backup N কে মেইন করা (পুরনো মেইন ওই Backup-এর জায়গায় যায়)
+function switchToBackup(ix,name,bn){
+  ix=chIndex(ix,name);var ch=CHANNELS[ix];
+  if(!ch||!Array.isArray(ch.backups)||!ch.backups[bn-1])return;
+  window.promoteBackupStream(ix,bn-1);
+  ch=CHANNELS[ix];ch.status="LIVE";
+  var s=loadState();setHealthEntry(s,ix,"live",[],"");saveState(s);
+  renderAdmin();renderChannels();renderPublicCategories();scheduleAutoSave();renderStats();pushMeta(s);
 }
 function openHealth(kind){
   var hd=healthData(),titles={live:"LIVE CHANNELS",dead:"DEAD CHANNELS",fix:"NEED TO FIX"},arr=hd[kind]||[];
@@ -3587,42 +3648,61 @@ function openHealth(kind){
     m=document.createElement("div");m.id="ausHealthModal";m.className="category-manager-modal";
     m.innerHTML='<div class="category-manager"><div class="category-manager-head"><h3 data-t></h3><button type="button" class="admin-close" data-close aria-label="Close">\u00D7</button></div><div class="category-manager-body"><div class="category-list" data-l></div></div></div>';
     m.addEventListener("click",function(e){
-      var t=e.target,all=t.closest&&t.closest("[data-aus-markall]");
-      if(all){markAllDead();return;}
-      var mk=t.closest&&t.closest("[data-aus-mark]");
-      if(mk){toggleMark(parseInt(mk.getAttribute("data-aus-mark"),10),m.dataset.kind||"dead");return;}
+      var t=e.target;if(!t||!t.closest)return;
+      var bt=t.closest("[data-aus-turbo]");
+      if(bt){var ti=chIndex(+bt.getAttribute("data-aus-turbo"),bt.getAttribute("data-n"));if(ti>=0&&!busy&&!pubBusy)run("channel",{idx:ti});return;}
+      bt=t.closest("[data-aus-altset]");
+      if(bt){var row=bt.closest(".aus-drow"),inp=row&&row.querySelector(".aus-alt-in");if(inp)setAlternative(+inp.getAttribute("data-ix"),inp.getAttribute("data-n"),inp.value);return;}
+      bt=t.closest("[data-aus-force]");
+      if(bt){forceLive(+bt.getAttribute("data-aus-force"),bt.getAttribute("data-n"));return;}
+      bt=t.closest("[data-aus-switch]");
+      if(bt){switchToBackup(+bt.getAttribute("data-aus-switch"),bt.getAttribute("data-n"),+bt.getAttribute("data-bn"));return;}
       if(t===m||(t.closest&&t.closest("[data-close]")))m.classList.remove("show");
+    });
+    m.addEventListener("keydown",function(e){
+      var t=e.target;
+      if(e.key==="Enter"&&t&&t.classList&&t.classList.contains("aus-alt-in")){e.preventDefault();setAlternative(+t.getAttribute("data-ix"),t.getAttribute("data-n"),t.value);}
     });
     document.body.appendChild(m);
   }
   m.dataset.kind=kind;
   var l=m.querySelector("[data-l]"),keep=l.scrollTop;
+  // টাইপ করা অল্টারনেটিভ লিংক ও ফোকাস রিফ্রেশে হারাবে না
+  var keepVals={},focusKey="",selS=0,ae=document.activeElement;
+  l.querySelectorAll(".aus-alt-in").forEach(function(i){if(i.value)keepVals[i.getAttribute("data-n")]=i.value;});
+  if(ae&&ae.classList&&ae.classList.contains("aus-alt-in")){focusKey=ae.getAttribute("data-n");selS=ae.selectionStart||0;}
   m.querySelector("[data-t]").textContent=titles[kind]+" ("+arr.length+")";
+  function sub(x){return x.c?'<div class="aus-sub">'+esc(x.c)+'</div>':"";}
   function item(x){
-    var sub=x.c?'<div class="aus-sub">'+esc(x.c)+(kind==="live"&&x.marked?" \u00B7 MARKED DEAD":"")+'</div>':"",note="",right="";
+    var nk=norm(x.n),rs=rowStat[nk],nm=esc(x.n);
     if(kind==="dead"){
-      if(x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
-      right='<button type="button" class="aus-mark '+(x.marked?"live":"dead")+'" data-aus-mark="'+x.ix+'">'+(x.marked?"MARK AS LIVE":"MARK AS DEAD")+'</button>';
-    }else{
-      if(kind==="fix"&&x.w)note='<div class="aus-why">'+esc(x.w)+'</div>';
-      right='<span class="aus-hb">'+esc(kind==="fix"&&x.b&&x.b.length?"Backup "+x.b.join(", ")+" working":(x.c||""))+'</span>';
-      if(kind==="fix")sub="";
+      var running=!!(busy&&!busyB&&busyIdx===x.ix),note="";
+      if(rs)note='<div class="aus-dstat '+esc(rs.k)+'">'+esc(rs.text)+'</div>';
+      else if(x.w)note='<div class="aus-dstat err">'+esc(x.w)+'</div>';
+      return '<div class="aus-drow">'
+        +'<button type="button" class="aus-btn turbo" data-aus-turbo="'+x.ix+'" data-n="'+nm+'" title="Re-check / auto update this channel"'+((busy||pubBusy)?' disabled':'')+'>'+(running?'<span class="aus-dspin"></span>':'\u26A1')+'</button>'
+        +'<div class="aus-dname">'+nm+sub(x)+'</div>'
+        +'<input class="aus-din aus-alt-in" data-ix="'+x.ix+'" data-n="'+nm+'" type="text" placeholder="Alternative link (https://\u2026)" autocomplete="off" spellcheck="false">'
+        +'<button type="button" class="aus-btn" data-aus-altset="'+x.ix+'" data-n="'+nm+'" title="Check this link and make it the main stream">SET</button>'
+        +'<button type="button" class="aus-btn force" data-aus-force="'+x.ix+'" data-n="'+nm+'" title="Mark as live even if the check says dead">FORCE LIVE</button>'
+        +note+'</div>';
     }
-    return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+sub+note+'</div>'+right+'</div>';
+    if(kind==="fix"){
+      var bn=(x.b&&x.b[0])||0;
+      return '<div class="aus-drow">'
+        +'<div class="aus-dname">'+nm+sub(x)+(x.w?'<div class="aus-why">'+esc(x.w)+'</div>':'')+'</div>'
+        +(bn?'<span class="aus-hb">Backup '+x.b.join(", ")+' working</span>'
+          +'<button type="button" class="aus-btn switch" data-aus-switch="'+x.ix+'" data-n="'+nm+'" data-bn="'+bn+'" title="Make this backup the main stream">SWITCH TO BACKUP '+bn+'</button>':'')
+        +'</div>';
+    }
+    return '<div class="category-item"><div style="min-width:0"><div>'+nm+'</div>'+sub(x)+'</div></div>';
   }
-  var html="";
-  if(kind==="dead"){
-    var unmarked=arr.filter(function(x){return !x.marked;}).length;
-    if(unmarked)html+='<button type="button" class="aus-markall" data-aus-markall>MARK ALL AS DEAD ('+unmarked+')</button>';
-    html+=arr.length?arr.map(item).join(""):'<div class="admin-empty">No dead channels.</div>';
-    if(hd.revive.length){
-      html+='<div class="aus-sect">\u2705 NOW WORKING \u2014 STILL MARKED DEAD ('+hd.revive.length+')</div>'
-        +hd.revive.map(function(x){
-          return '<div class="category-item"><div style="min-width:0"><div>'+esc(x.n)+'</div>'+(x.c?'<div class="aus-sub">'+esc(x.c)+'</div>':'')+'<div class="aus-ok">\u2705 WORKING NOW</div></div><button type="button" class="aus-mark live" data-aus-mark="'+x.ix+'">MARK AS LIVE</button></div>';
-        }).join("");
-    }
-  }else html=arr.length?arr.map(item).join(""):'<div class="admin-empty">No channels here.</div>';
-  l.innerHTML=html;
+  l.innerHTML=arr.length?arr.map(item).join(""):'<div class="admin-empty">No channels here.</div>';
+  l.querySelectorAll(".aus-alt-in").forEach(function(i){
+    var k=i.getAttribute("data-n");
+    if(keepVals[k]!==undefined)i.value=keepVals[k];
+    if(k===focusKey){i.focus();try{i.setSelectionRange(selS,selS);}catch(er){}}
+  });
   m.classList.add("show");
   l.scrollTop=keep;
 }
@@ -3636,7 +3716,8 @@ async function publicApply(diffs){
   diffs.forEach(function(d){
     for(var i=0;i<F.length;i++){
       var c=F[i];if(norm(c.name)!==norm(d.name))continue;
-      if(d.slot==="main"){
+      if(d.slot==="status"){c.status=d.status;applied++;}
+      else if(d.slot==="main"){
         if(String(c.url||"").trim()===d.from){c.url=d.url;c.source=d.source;applied++;}
       }else{
         var b=Array.isArray(c.backups)?c.backups[0]:null;
@@ -3679,7 +3760,7 @@ async function run(reason,only){
   clearTimeout(cardTimer);flash=null;progress=null;busy=true;wakeOn();busyIdx=single?only.idx:-1;busyB=isB;busyCat=catOnly;catFlash=null;renderHeader();
   var state=loadState(),now=Date.now(),errors=[],warns=[],anyChange=false,changedCount=0,focusName="";
   var results=partial?(state.channels||{}):{};
-  state.confirmed=state.confirmed||{};confirmedRef=state.confirmed;
+  state.confirmed=state.confirmed||{};confirmedRef=state.confirmed;state.forced=state.forced||{};forcedRef=state.forced;
   try{
     var keys=Object.keys(SOURCES),parsed={};
     await Promise.all(keys.map(async function(k){
@@ -3716,7 +3797,7 @@ async function run(reason,only){
       if(!explicit[ix])explicit[ix]=cfg;
     });
     CHANNELS.forEach(function(ch,ix){
-      if(!inCat(ch))return;var ex=explicit[ix];
+      if(!inCat(ch))return;var ex=explicit[ix];var manualMain=String(ch.source||"").trim().toLowerCase()==="manual";
       if(!ex&&skipCh(ch))return;
       var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null;
       var mOwn=slotOwned(ch.url,ch.source,parsed);
@@ -3726,10 +3807,10 @@ async function run(reason,only){
         if(c1){autoMap[ix]=c1;return;}
       }
       if(ex){
-        if(!bOwn){autoMap[ix]=ex;return;} // অটো-আপডেট স্ট্রিম কোথাও নেই → তালিকা অনুযায়ী মেইনে
+        if(!bOwn&&!manualMain){autoMap[ix]=ex;return;} // অটো-আপডেট স্ট্রিম কোথাও নেই → তালিকা অনুযায়ী মেইনে
         // মেইনে অন্য (ম্যানুয়াল) স্ট্রিম, অটো-আপডেট স্ট্রিম Backup 1 এ
         var ak=norm(ch.name);
-        if(ex.adopt&&!catOnly&&!state.adopted[ak]&&(!single||(!isB&&ix===only.idx)||(isB&&ix===only.idx))&&b0){
+        if(ex.adopt&&!manualMain&&!catOnly&&!state.adopted[ak]&&(!single||(!isB&&ix===only.idx)||(isB&&ix===only.idx))&&b0){
           // একবার: Backup 1 কে মেইনে আনা (🔝 বাটনের মতোই; আগের মেইন Backup 1 এ নেমে যায়, কিছু হারায় না)
           var old={url:ch.url||"",source:ch.source||"",status:ch.status||"LIVE"};
           ch.url=b0.url||"";ch.source=b0.source||"";ch.status=b0.status||"LIVE";
@@ -3930,13 +4011,14 @@ async function run(reason,only){
       anyChange=true;if(urlChanged.length||bChanged)state.lastChange=now;
       if(catOnly)needPub=true;else scheduleAutoSave(); // বিদ্যমান Auto Save
     }
-    if(canProbe){try{var sCh=single?CHANNELS[only.idx]:null;await updateHealth(state,single?function(c){return c===sCh;}:inCat);}catch(e){}}
+    if(canProbe){try{var sCh=single?CHANNELS[only.idx]:null;var scn=await updateHealth(state,single?function(c){return c===sCh;}:inCat,true);if(scn){refreshStatusIcons();renderChannels();renderPublicCategories();if(catOnly)needPub=true;else scheduleAutoSave();}}catch(e){}}
     if(catOnly&&needPub){
       var dfs=[];
       plan.forEach(function(pl){var ch=CHANNELS[pl.idx];if(!ch||norm(ch.name)!==norm(pl.name))return;
         if(String(ch.url||"").trim()!==pl.cur||String(ch.source||"")!==pl.curSrc)dfs.push({name:pl.name,slot:"main",from:pl.cur,url:String(ch.url||"").trim(),source:String(ch.source||"")});});
       bplan.forEach(function(pl){var ch=CHANNELS[pl.idx],b=ch&&ch.backups&&ch.backups[0];if(!b||norm(ch.name)!==norm(pl.name))return;
         if(String(b.url||"").trim()!==pl.cur||String(b.source||"")!==pl.curSrc)dfs.push({name:pl.name,slot:"b1",from:pl.cur,url:String(b.url||"").trim(),source:String(b.source||"")});});
+      lastStatusChanges.forEach(function(c){dfs.push({name:c.name,slot:"status",status:c.status});});
       await publicApply(dfs);
     }
     var pk=Object.keys(state.probe).filter(function(u){return now-state.probe[u].t<864e5;});
@@ -3945,7 +4027,7 @@ async function run(reason,only){
     state.probe=np;
     var ck=Object.keys(state.confirmed).sort(function(a,b){return state.confirmed[b].t-state.confirmed[a].t;});
     var nc={};ck.slice(0,400).forEach(function(u){nc[u]=state.confirmed[u];});
-    state.confirmed=nc;confirmedRef=nc;
+    state.confirmed=nc;confirmedRef=nc;Object.keys(state.forced||{}).forEach(function(u){if(now-state.forced[u].t>2*864e5)delete state.forced[u];});forcedRef=state.forced;
     state.channels=results;
     var complete=!!(parsed.ayna&&parsed.jago);
     if(!complete||catOnly)state.auto=Object.assign({},state.auto||{},extraAuto);else state.auto=extraAuto;
@@ -3977,7 +4059,15 @@ async function run(reason,only){
     if(rowKey){
       var tm="";try{tm=new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka",hour:"2-digit",minute:"2-digit",hour12:true});}catch(e2){}
       var pf=isB?"Backup 1: ":"",st;
+      var hent=null,special=null;
+      try{hent=(state.health||{})[hKeys()[only.idx]];}catch(e3){}
+      if(!errors.length&&rr.r==="other"&&/not auto-updated/i.test(rr.why||"")&&hent){
+        special=hent.s==="live"?{k:"ok",text:"\u2705 Re-checked \u2014 stream is working"}
+          :(hent.s==="fix"?{k:"warn",text:"\u26A0 Main still not working \u2014 Backup "+(hent.b||[]).join(", ")+" works"}
+          :{k:"err",text:"\u274C Re-checked \u2014 still not working"+(hent.w?" ("+hent.w+")":"")});
+      }
       if(errors.length)st={k:"err",text:"\u274C Update failed: "+errors[0]};
+      else if(special)st=special;
       else if(rr.r==="changed")st={k:"ok",alt:1,text:"\u2705 "+pf+"Updated"+(rr.route?" \u2014 "+rr.route:"")};
       else if(rr.r==="unchanged")st={k:"ok",alt:1,text:"\u2705 "+pf+"No change needed \u2014 link is working"+(rr.route?" ("+rr.route+")":"")};
       else if(rr.r==="failed")st={k:"warn",text:"\u26A0 "+pf+friendly(rr.why||"No working link found, kept current"),cu:rr.cu||"",key:focusName};
@@ -4087,6 +4177,20 @@ function injectStyle(){
   +".aus-markall:hover{filter:brightness(1.2)}"
   +".aus-sect{margin-top:8px;padding:2px 2px 0;color:#54d99a;font-size:11px;font-weight:800;letter-spacing:.05em}"
   +".aus-why{margin-top:2px;color:#ff9aa2;font-size:10px;font-weight:600;white-space:normal;line-height:1.3}"
+  +"#ausHealthModal .category-manager{width:min(820px,100%)}"
+  +"#ausHealthModal .category-list{max-height:66vh}"
+  +".aus-drow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border:1px solid #203b5d;border-radius:10px;background:#0b1b2e}"
+  +".aus-dname{flex:1 1 130px;min-width:0;font-weight:700;font-size:13px;color:#dfeaff;overflow-wrap:anywhere}"
+  +".aus-din{flex:2 1 210px;min-width:0;height:34px;border:1px solid #29476e;border-radius:8px;background:#071525;color:#dfeaff;padding:0 10px;font-size:16px;outline:0;font-family:inherit}"
+  +".aus-din:focus{border-color:#5e8fff}"
+  +".aus-btn{height:34px;min-width:34px;padding:0 10px;border-radius:8px;border:1px solid #31547e;background:#0b1b2e;color:#dfeaff;font-weight:800;font-size:11px;letter-spacing:.04em;cursor:pointer;white-space:nowrap;font-family:inherit}"
+  +".aus-btn:hover:not(:disabled){filter:brightness(1.25)}"
+  +".aus-btn:disabled{opacity:.55;cursor:wait}"
+  +".aus-btn.turbo{width:34px;padding:0;border-color:#1f7a4d;background:rgba(46,204,113,.12);color:#54d99a;font-size:15px}"
+  +".aus-btn.force{border-color:#8a6a1f;background:rgba(255,193,7,.09);color:#ffd36e}"
+  +".aus-btn.switch{border-color:#1f7a4d;background:rgba(46,204,113,.12);color:#54d99a}"
+  +".aus-dstat{flex:0 0 100%;font-size:11px;line-height:1.4;color:#9db8dc;overflow-wrap:anywhere}"
+  +".aus-dstat.ok{color:#7ee6b0}.aus-dstat.warn{color:#ffd36e}.aus-dstat.err{color:#ff9aa2}"
   +".update-cat-btn{height:24px;padding:0 8px;border:1px solid #31547e;border-radius:7px;background:#0b1b2e;color:#cfe0ff;font-size:9px;font-weight:800;letter-spacing:.05em;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;font-family:inherit}"
   +".update-cat-btn:hover:not(:disabled){border-color:#5e8fff;color:#fff}"
   +".update-cat-btn:disabled{opacity:.8;cursor:wait}"
@@ -4283,7 +4387,7 @@ function markAutoRows(){
   }
 }
 (function(){
-  var st0=loadState();autoExtra=st0.auto||{};autoBSet=st0.autoB||{};confirmedRef=st0.confirmed||{};
+  var st0=loadState();autoExtra=st0.auto||{};autoBSet=st0.autoB||{};confirmedRef=st0.confirmed||{};forcedRef=st0.forced||{};
   var host=document.getElementById("adminRows");
   if(host&&typeof MutationObserver!=="undefined"){
     new MutationObserver(function(){markAutoRows();}).observe(host,{childList:true});
@@ -4404,12 +4508,12 @@ async function publicUpdate(ch0,say){
     var k2=-1;for(var q=0;q<f2.channels.length;q++){if(norm(f2.channels[q].name)===norm(name)){k2=q;break;}}
     if(k2<0)throw new Error("gone");
     if(String(f2.channels[k2].url||"").trim()!==cur){say("\u2139 লিংকটা ইতোমধ্যে বদলে গেছে। আবার প্লে করে দেখুন।");return;}
-    f2.channels[k2].url=w.url;f2.channels[k2].source=label;
+    f2.channels[k2].url=w.url;f2.channels[k2].source=label;f2.channels[k2].status="LIVE";
     var next=f2.channels.map(function(c){return Object.assign({},c,{backups:(c.backups||[]).map(function(b){return Object.assign({},b);})});});
     await saveCentralPost({action:"save",channels:next,categories:Array.isArray(f2.categories)?f2.categories:CATEGORIES});
     var loc=null;for(var z=0;z<CHANNELS.length;z++){if(norm(CHANNELS[z].name)===norm(name)){loc=CHANNELS[z];break;}}
     if(loc){
-      loc.url=w.url;loc.source=label;saveLocalCentralData();
+      loc.url=w.url;loc.source=label;loc.status="LIVE";saveLocalCentralData();
       try{ // অ্যাডমিন প্যানেল খোলা থাকলে সেই সারির বক্সও মিলিয়ে দেওয়া
         var li=CHANNELS.indexOf(loc);
         var ui=document.querySelector('#adminRows .admin-row[data-row="'+li+'"] input[data-key="url"]');if(ui)ui.value=w.url;
@@ -4448,6 +4552,9 @@ function applyCentralMeta(d){
   if(m.auto&&typeof m.auto==="object"){s.auto=m.auto;autoExtra=m.auto;}
   if(m.autoB&&typeof m.autoB==="object"){s.autoB=m.autoB;autoBSet=m.autoB;}
   if(m.confirmed&&typeof m.confirmed==="object"){s.confirmed=m.confirmed;confirmedRef=s.confirmed;}
+  if(m.forced&&typeof m.forced==="object"){s.forced=m.forced;forcedRef=s.forced;}
+  if(m.adopted&&typeof m.adopted==="object")s.adopted=m.adopted;
+  if(m.altSeen&&typeof m.altSeen==="object")s.altSeen=m.altSeen;
   s.metaAt=m.savedAt||Date.now();
   saveState(s);
   try{renderHeader();renderDetails();}catch(e){}
@@ -4456,7 +4563,7 @@ async function pushMeta(s){
   if(!metaSupported)return;
   var meta={v:1,savedAt:Date.now(),lastCheck:s.lastCheck||0,lastChange:s.lastChange||0,
     changedCount:typeof s.changedCount==="number"?s.changedCount:0,stamps:s.stamps||{},health:s.health||{},
-    results:s.channels||{},errors:(s.errors||[]).slice(0,10),auto:s.auto||{},autoB:s.autoB||{},confirmed:s.confirmed||{}};
+    results:s.channels||{},errors:(s.errors||[]).slice(0,10),auto:s.auto||{},autoB:s.autoB||{},confirmed:s.confirmed||{},forced:s.forced||{},adopted:s.adopted||{},altSeen:s.altSeen||{}};
   try{await saveCentralPost({action:"saveMeta",meta:meta});s.metaAt=meta.savedAt;s.metaDirty=false;}
   catch(e){s.metaDirty=true;}
   saveState(s);
@@ -4484,9 +4591,11 @@ window.__soikatApplyMeta=applyCentralMeta;
     clearTimeout(timers[ix]);
     timers[ix]=setTimeout(async function(){
       var ch=CHANNELS[ix];if(!ch||busy||pubBusy||!probeAvailable())return;
-      var s=loadState();s.confirmed=s.confirmed||{};confirmedRef=s.confirmed;s.probe=s.probe||{};
-      try{await updateHealth(s,function(c){return c===ch;});}catch(err){return;}
-      var cur=loadState();cur.health=s.health;cur.probe=s.probe;saveState(cur);
+      var s=loadState();s.confirmed=s.confirmed||{};confirmedRef=s.confirmed;s.forced=s.forced||{};forcedRef=s.forced;s.probe=s.probe||{};
+      var chg=0;
+      try{chg=await updateHealth(s,function(c){return c===ch;},true);}catch(err){return;}
+      var cur=loadState();cur.health=s.health;cur.probe=s.probe;cur.forced=s.forced;saveState(cur);
+      if(chg){refreshStatusIcons();renderChannels();scheduleAutoSave();}
       renderStats();pushMeta(cur);
     },3500);
   });
