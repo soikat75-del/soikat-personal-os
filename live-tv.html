@@ -4634,7 +4634,11 @@ function explicitFor(ch){
 function eligible(ch){
   try{
     if(!ch||!ch.url||skipCh(ch))return false;
-    return !!(explicitFor(ch)||srcByLabel(ch.source));
+    if(explicitFor(ch)||srcByLabel(ch.source))return true;
+    // মেইন ম্যানুয়াল হলেও ব্যাকআপ অটো-আপডেটের আওতায় থাকলে (সোর্স = প্লেলিস্টের নাম) লাইনটা দেখায়
+    var bs=Array.isArray(ch.backups)?ch.backups:[];
+    for(var i=0;i<bs.length;i++){if(bs[i]&&srcByLabel(bs[i].source))return true;}
+    return false;
   }catch(e){return false;}
 }
 var pubBusy=false,PUB_COOLDOWN=3*60*1000;
@@ -4659,6 +4663,34 @@ async function publicUpdate(ch0,say){
     var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null,ex=explicitFor(ch),cfg=null;
     if(slotOwned(ch.url,ch.source,parsed))cfg=ex||discoverCfg(ch,parsed);
     else if(ex&&!(b0&&slotOwned(b0.url,b0.source,parsed)))cfg=ex;
+    if(!cfg){
+      // মেইন ম্যানুয়াল: মেইন না ছুঁয়ে অটো-আপডেট ব্যাকআপ রিফ্রেশ করে সেটা চালানো
+      var bsU=Array.isArray(ch.backups)?ch.backups:[],bIx=-1;
+      bsU.forEach(function(b,k){if(bIx<0&&b&&slotOwned(b.url,b.source,parsed))bIx=k;});
+      if(bIx>=0){
+        var curB=String(bsU[bIx].url||"").trim();
+        var plB={cfg:{source:"ayna"},cands:buildBackupCands({siteName:name,playlistName:name},parsed,curB,cur),win:null,fails:[]};
+        await resolveChannel(plB,{canProbe:true,force:true,cache:{}});
+        var wb=plB.win;
+        if(!wb){say("\u274C এখন কোনো চলনসই লিংক পাওয়া যায়নি। পরে আবার চেষ্টা করুন বা মেসেজ দিন।");return;}
+        var labelB=(wb.src==="current")?(playlistOfUrl(parsed,curB)||String(bsU[bIx].source||"")):SOURCES[wb.src].label;
+        if(wb.src!=="current"&&wb.url!==curB){
+          var g2=await apiJsonp({action:"get"});
+          if(!g2||!g2.ok||!Array.isArray(g2.channels))throw new Error("data2");
+          var gk=-1;for(var gq=0;gq<g2.channels.length;gq++){if(norm(g2.channels[gq].name)===norm(name)){gk=gq;break;}}
+          if(gk<0)throw new Error("gone");
+          var gb=g2.channels[gk].backups;
+          if(!Array.isArray(gb)||!gb[bIx]||String(gb[bIx].url||"").trim()!==curB){say("\u2139 লিংকটা ইতোমধ্যে বদলে গেছে। আবার প্লে করে দেখুন।");return;}
+          gb[bIx].url=wb.url;gb[bIx].source=labelB;gb[bIx].status="LIVE";
+          var nx=g2.channels.map(function(c){return Object.assign({},c,{backups:(c.backups||[]).map(function(b){return Object.assign({},b);})});});
+          await saveCentralPost({action:"save",channels:nx,categories:Array.isArray(g2.categories)?g2.categories:CATEGORIES});
+          for(var zz=0;zz<CHANNELS.length;zz++){if(norm(CHANNELS[zz].name)===norm(name)){var lb=CHANNELS[zz].backups&&CHANNELS[zz].backups[bIx];if(lb){lb.url=wb.url;lb.source=labelB;lb.status="LIVE";}saveLocalCentralData();break;}}
+        }
+        say("\u2705 নতুন লিংক পাওয়া গেছে ("+labelB+") — চালানো হচ্ছে…");
+        setTimeout(function(){try{playChannelInPage(Object.assign({},ch0,{url:wb.url,source:labelB}));}catch(e){}},700);
+        return;
+      }
+    }
     if(!cfg||!parsed[cfg.source]){say("\u2139 এই চ্যানেলের জন্য এখন অটো আপডেট পাওয়া যাচ্ছে না।");return;}
     var pl={cfg:cfg,cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
     await resolveChannel(pl,{canProbe:true,force:true,cache:{}});
