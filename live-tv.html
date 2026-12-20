@@ -1214,7 +1214,7 @@ header.topbar .logo{font-size:13px!important;letter-spacing:.16em!important}
 <main>
   <section class="channels-section">
     <div id="liveSportsBlock" hidden>
-      <div class="section-title">🏆 LIVE SPORTS</div>
+      <div class="channels-title-row"><div class="section-title">🏆 LIVE SPORTS</div></div>
       <div id="liveSports" class="channels" style="margin-bottom:26px"></div>
     </div>
     <div class="channels-title-row"><div class="section-title">CHANNELS</div><button type="button" id="updateCategoryBtn" class="update-cat-btn" hidden>🔄 UPDATE CATEGORY</button></div>
@@ -2343,12 +2343,12 @@ document.addEventListener("change", function(e){
   }catch(e){startedAt=Date.now()}
 
   const notices=[
-    {at:15*60*1000,stage:1,color:"reminder-yellow",icon:"💡",title:"সময়টা সচেতনভাবে ব্যবহার করি",body:"অলরেডি ১৫ মিনিট কেটে গেছে—নিজেকে জিজ্ঞেস করো, তুমি কি যা করতে এসেছিলে সেটাই করছ?"},
-    {at:30*60*1000,stage:1,color:"reminder-yellow",icon:"🧐",title:"ফোকাসটা ঠিক আছে তো?",body:"অকারণে স্ক্রল করতে করতে সময় চলে যায়। লক্ষ্য ঠিক রাখো, দরকারি কাজটাই আগে করো।"},
-    {at:45*60*1000,stage:2,color:"reminder-orange",icon:"😐",title:"সময়ও একটা সম্পদ",body:"আরও একটু সচেতন হও—এখানে কাটানো সময় যেন তোমার কাজ বা পড়াশোনার সময় কেড়ে না নেয়।"},
-    {at:60*60*1000,stage:3,color:"reminder-orange",icon:"😠",title:"এবার থামো, উদ্দেশ্যটা মনে করো",body:"শুধু পেজে পড়ে থাকা প্রোডাক্টিভিটি নয়। প্রয়োজন শেষ হলে বেরিয়ে গিয়ে নিজের কাজে ফিরো।"},
-    {at:90*60*1000,stage:4,color:"reminder-red",icon:"😡",title:"যথেষ্ট হয়েছে—এবার কাজে ফেরো!",body:"অকারণে আর সময় নষ্ট কোরো না। পেজটি বন্ধ করো এবং তোমার গুরুত্বপূর্ণ কাজটিতে মন দাও।"},
-    {at:120*60*1000,stage:5,color:"reminder-red",icon:"😡",title:"যথেষ্ট হয়েছে—এবার কাজে ফেরো!",body:"অকারণে আর সময় নষ্ট কোরো না। পেজটি বন্ধ করো এবং তোমার গুরুত্বপূর্ণ কাজটিতে মন দাও!"}
+    {at:30*60*1000,stage:1,color:"reminder-yellow",icon:"💡",title:"সময়টা সচেতনভাবে ব্যবহার করি",body:"অলরেডি ৩০ মিনিট কেটে গেছে—নিজেকে জিজ্ঞেস করো, তুমি কি যা করতে এসেছিলে সেটাই করছ?"},
+    {at:45*60*1000,stage:1,color:"reminder-yellow",icon:"🧐",title:"ফোকাসটা ঠিক আছে তো?",body:"অকারণে স্ক্রল করতে করতে সময় চলে যায়। লক্ষ্য ঠিক রাখো, দরকারি কাজটাই আগে করো।"},
+    {at:60*60*1000,stage:2,color:"reminder-orange",icon:"😐",title:"সময়ও একটা সম্পদ",body:"আরও একটু সচেতন হও—এখানে কাটানো সময় যেন তোমার কাজ বা পড়াশোনার সময় কেড়ে না নেয়।"},
+    {at:90*60*1000,stage:3,color:"reminder-orange",icon:"😠",title:"এবার থামো, উদ্দেশ্যটা মনে করো",body:"শুধু পেজে পড়ে থাকা প্রোডাক্টিভিটি নয়। প্রয়োজন শেষ হলে বেরিয়ে গিয়ে নিজের কাজে ফিরো।"},
+    {at:120*60*1000,stage:5,color:"reminder-red",icon:"😡",title:"যথেষ্ট হয়েছে—এবার কাজে ফেরো!",body:"অকারণে আর সময় নষ্ট কোরো না। পেজটি বন্ধ করো এবং তোমার গুরুত্বপূর্ণ কাজটিতে মন দাও।"},
+    {at:Infinity,stage:5,color:"reminder-red",icon:"😡",title:"যথেষ্ট হয়েছে—এবার কাজে ফেরো!",body:"অকারণে আর সময় নষ্ট কোরো না। পেজটি বন্ধ করো এবং তোমার গুরুত্বপূর্ণ কাজটিতে মন দাও!"}
   ];
   let activeNotice=-1;
   let elapsedMs=0;
@@ -2424,15 +2424,15 @@ document.addEventListener("change", function(e){
     for(let i=0;i<notices.length;i++){
       if(elapsedMs>=notices[i].at)stage=notices[i].stage;
     }
-    // After two hours, repeat the red reminder every 30 minutes.
+    // After two hours, repeat the red reminder every hour.
     if(elapsedMs>=120*60*1000){
       stage=5;
-      const repeatIndex=Math.floor((elapsedMs-120*60*1000)/(30*60*1000));
-      const currentNoticeIndex=5+repeatIndex;
+      const repeatIndex=Math.floor((elapsedMs-120*60*1000)/(60*60*1000));
+      const currentNoticeIndex=4+repeatIndex;
       let lastNotice=-1;
       try{lastNotice=Number(sessionStorage.getItem(NOTICE_KEY)||"-1")}catch(e){}
       if(currentNoticeIndex>lastNotice){
-        showNotice(5);
+        showNotice(repeatIndex===0?4:5);
         try{sessionStorage.setItem(NOTICE_KEY,String(currentNoticeIndex))}catch(e){}
       }
     }else{
@@ -3038,6 +3038,8 @@ const LIVE_SPORTS_SITES = [
 .player-message .support-note a{pointer-events:auto;color:#8fbcff;text-decoration:none;cursor:pointer}
 .player-message .support-note a:hover{text-decoration:underline}
 .player-message .self-fix{margin-top:4px;color:#ffd36e}
+.selffix-spin{display:inline-block;margin-right:4px;animation:selffixSpin 1.1s linear infinite}
+@keyframes selffixSpin{to{transform:rotate(360deg)}}
 .player-message .self-fix a{color:#ffd36e}
 .sleep-timer-display{flex-wrap:wrap}
 .sleep-timer-display input{width:96px;-moz-appearance:textfield;appearance:textfield}
@@ -3357,6 +3359,15 @@ function probeStream(rawUrl,opt){
   return new Promise(function(resolve){
     var url=String(rawUrl||"");
     var XT=/sm-monirul\.top/i.test(url); // XT BDIX লিংক: "channel is offline" / "NO SIGNAL" ছবি ধরার বাড়তি চেক
+    // যেসব চ্যানেল স্ট্রিম চালু থাকলেও "NO SIGNAL" স্থির ছবি দেখায় (যেমন Duronto TV): এদের জন্য স্থির-ছবি পরীক্ষা চালু
+    var STATIC_WATCH=false;
+    try{
+      var _su=String(rawUrl||"").trim();
+      (Array.isArray(CHANNELS)?CHANNELS:[]).forEach(function(c){
+        if(!c||!/duronto/i.test(String(c.name||"")))return;
+        if(String(c.url||"").trim()===_su||(Array.isArray(c.backups)?c.backups:[]).some(function(b){return b&&String(b.url||"").trim()===_su;}))STATIC_WATCH=true;
+      });
+    }catch(e){}
     var isEmbed=/youtube\.com|youtu\.be/i.test(url)||(/\/embed\//i.test(url)&&!/\.m3u8(?:$|[?#])/i.test(url));
     if(isEmbed){resolve({ok:true,ms:0,why:"embed (not verifiable)"});return;}
     // সাইটের প্লেয়ারের মতোই: HTTPS পেজে http লিংক https করে চেক
@@ -3373,10 +3384,10 @@ function probeStream(rawUrl,opt){
     var verdict=null,lastCt=0,backJumps=0,rv=0,fragSeen={},loopWhy="";
     function finish(r){
       if(finished)return;
-      if(r.ok&&XT&&smp.length){
+      if(r.ok&&smp.length){
         var lf=smp[smp.length-1],om="";
         for(var oi=0;oi<offSigs.length&&!om;oi++)if(sigDiff(offSigs[oi],lf)<6)om="Offline / NO SIGNAL (matches a known offline screen)";
-        if(!om&&!sigFlat(lf)&&crossXt(url,lf)){learnOff(lf);om="Offline / NO SIGNAL (same screen on several channels)";}
+        if(!om&&XT&&!sigFlat(lf)&&crossXt(url,lf)){learnOff(lf);om="Offline / NO SIGNAL (same screen on several channels)";}
         if(om)r={ok:false,why:om};
       }
       finished=true;
@@ -3415,10 +3426,12 @@ function probeStream(rawUrl,opt){
     }
     // একই ছবি ৩টা নমুনাতেই (৩ সেকেন্ড পরপর) হুবহু একরকম = "offline / NO SIGNAL" স্থির ছবি
     function staticWhy(){
-      if(!XT||smp.length<3)return "";
+      if(!STATIC_WATCH||smp.length<3)return "";
       var maxd=0;
       for(var k=1;k<smp.length;k++){var s=0,n=smp[k].length;for(var i=0;i<n;i++)s+=Math.abs(smp[k][i]-smp[k-1][i]);if(s/n>maxd)maxd=s/n;}
-      return ""; // স্থির ছবি দেখে ডেড ধরা বন্ধ: শোয়ের গ্রাফিক্স/স্লেটও স্থির থাকে, তাই ভুল হয়
+      // সাধারণ চ্যানেলে স্থির ছবি দেখে ডেড ধরা হয় না (স্লেট/গ্রাফিক্স ভুল হয়); শুধু STATIC_WATCH চ্যানেলে ৬ সেকেন্ড ধরে ছবি প্রায় একই থাকলে NO SIGNAL
+      if(maxd<2.0&&!sigFlat(smp[smp.length-1])){learnOff(smp[smp.length-1]);return "Offline / NO SIGNAL (picture frozen on a static screen)";}
+      return "";
     }
     timer=setTimeout(function(){
       // কিছুক্ষণ চলে তারপর বাফারিংয়ে আটকে গেলে (NaN / buffering) সেটা ঠিক ধরা হয় না — ব্যর্থ
@@ -3429,7 +3442,7 @@ function probeStream(rawUrl,opt){
       var ct=video.currentTime||0,vw=video.videoWidth||0,fr=frames();
       if(vw>0&&fr>0&&!firstFrame)firstFrame=performance.now()-t0;
       if(LEN&&!XT&&vw>0&&fr>0&&ct>=3){finish({ok:true,why:"Plays (patient check)"});return;}
-      if(XT&&!noCv&&vw>0&&fr>0&&((ct>=2.5&&smp.length===0)||(ct>=5.5&&smp.length===1)||(ct>=8.5&&smp.length===2))){var gf=grabFrame();if(gf)smp.push(gf);}
+      if(!noCv&&vw>0&&fr>0&&((ct>=2.5&&smp.length===0)||(ct>=5.5&&smp.length===1)||(ct>=8.5&&smp.length===2))){var gf=grabFrame();if(gf)smp.push(gf);}
       // রিপিট/লুপ ধরা: সময় বারবার পিছনে ফিরে গেলে
       if(lastCt>0&&ct<lastCt-0.5&&!video.seeking)backJumps++;
       lastCt=ct;
@@ -3470,7 +3483,7 @@ function probeStream(rawUrl,opt){
           try{
             var f=d&&d.frag;if(!f||f.type!=="main")return;
             var k=String(f.url||f.sn).split("?")[0];
-            if(XT&&OFF_RX.test(k))loopWhy="Offline / NO SIGNAL placeholder stream";
+            if(OFF_RX.test(k))loopWhy="Offline / NO SIGNAL placeholder stream";
             fragSeen[k]=(fragSeen[k]||0)+1;
             if(fragSeen[k]>=3)loopWhy="Looping (same segment repeats)";
             // সেগমেন্ট নম্বর পিছনে ফিরে গেলে = একই জিনিস বারবার ঘুরছে
@@ -3480,7 +3493,7 @@ function probeStream(rawUrl,opt){
         hls.on(Hls.Events.LEVEL_LOADED,function(e,d){
           try{
             var dt=d&&d.details;if(!dt)return;
-            if(XT&&OFF_RX.test(String(dt.url||d.url||"").split("?")[0])){loopWhy="Offline / NO SIGNAL placeholder stream";return;}
+            if(OFF_RX.test(String(dt.url||d.url||"").split("?")[0])){loopWhy="Offline / NO SIGNAL placeholder stream";return;}
             if(dt.live===false){loopWhy="Not live (fixed playlist, repeats)";return;}
             lvlN++;
             if(lastEnd!==null&&dt.endSN===lastEnd){if(++lvlSame>=3)loopWhy="Looping (playlist not advancing)";}else lvlSame=0;
@@ -3885,7 +3898,7 @@ async function run(reason,only){
   }
   clearTimeout(cardTimer);flash=null;progress=null;busy=true;wakeOn();busyIdx=single?only.idx:-1;busyB=isB;busyCat=catOnly;catFlash=null;renderHeader();
   var state=loadState(),now=Date.now(),errors=[],warns=[],anyChange=false,changedCount=0,focusName="";
-  var results=partial?(state.channels||{}):{};
+  var results=partial?(state.channels||{}):{};var before=Object.assign({},results);
   state.confirmed=state.confirmed||{};confirmedRef=state.confirmed;state.forced=state.forced||{};forcedRef=state.forced;
   try{
     var keys=Object.keys(SOURCES),parsed={};
@@ -4210,7 +4223,13 @@ async function run(reason,only){
     if(!complete||catOnly)state.autoB=Object.assign({},state.autoB||{},autoB);else state.autoB=autoB;
     autoExtra=state.auto;autoBSet=state.autoB;
     Object.keys(parsed).forEach(function(k){state.stamps[k]=parsed[k].stamp;});
-    if(!single&&!catOnly){state.lastCheck=now;state.changedCount=changedCount;}
+    var runItems=[];
+    Object.keys(results).forEach(function(k){var rr0=results[k];if(rr0&&rr0.r==="changed"&&(!partial||before[k]!==rr0))runItems.push({n:k,from:rr0.from||"",to:rr0.route||""});});
+    if(!single){
+      state.lastCheck=now;state.changedCount=changedCount;
+      state.lastBy=catOnly?"USER":"ADMIN";
+      state.lastLog={by:state.lastBy,t:now,items:runItems,cat:catOnly||""};
+    }
   }catch(e){
     errors.push((e&&e.message)||String(e));
   }
@@ -4311,6 +4330,7 @@ function injectStyle(){
   +"#autoUrlSyncInfo details.aus-g[open]>summary:before{content:'\\25BE '}"
   +"#autoUrlSyncInfo .aus-items{padding-left:14px}"
   +"#adminRows .aus-badge:hover{background:rgba(46,204,113,.28)}"
+  +"#adminRows .admin-backup-row.aus-auto-b{border-color:#1f7a4d;background:rgba(46,204,113,.07)}"
   +"#adminRows .aus-bbadge{height:32px;min-width:30px;border-radius:7px;font-size:12px;padding:0 6px}"
   +"#adminRows .admin-backup-row .aus-rowstat{grid-column:1/-1;margin-top:2px}"
   +"#adminRows .aus-confirm,#autoUrlSyncInfo .aus-confirm{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid #31547e;border-radius:999px;background:#0b1b2e;color:#9fc0ff;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}"
@@ -4327,7 +4347,7 @@ function injectStyle(){
   +"@keyframes ausStep{to{transform:rotate(360deg)}}"
   +".aus-dspin{display:inline-block;width:11px;height:11px;margin-right:6px;border:2px dotted currentColor;border-radius:50%;vertical-align:-1px;box-sizing:border-box;animation:ausStep .8s steps(8) infinite}"
   +".aus-hb{color:#8fa8d0;font-size:11px;font-weight:600;white-space:nowrap}"
-  +".channels-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}"
+  +".channels-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;min-height:24px}"
   +".channels-title-row .section-title{margin:0}"
   +".admin-title-block{display:flex;flex-direction:column;gap:5px;min-width:0;flex:0 1 auto;width:fit-content}"
   +".admin-head .aus-stats{display:flex;flex-wrap:nowrap;gap:5px;white-space:nowrap;width:0;min-width:100%}"
@@ -4420,6 +4440,7 @@ function renderHeader(){try{renderCatBtn();}catch(e){}
     last.innerHTML='<span class="aus-flash '+(flash.ok?"ok":"fail")+'">'+esc(flash.text||(flash.ok?"\u2705 STREAM URL UPDATED":"\u274C FAILED TO UPDATE"))+'</span>';
   }else{
     last.innerHTML='Last Update: <b class="v">'+esc(fmtShort(s.lastCheck))+'</b>'
+      +(s.lastCheck&&s.lastBy?' - by <b class="v">'+esc(s.lastBy)+'</b>':'')
       +(s.lastCheck&&typeof s.changedCount==="number"?' <span style="color:#7f9ac0">(Changed '+s.changedCount+')</span>':'');
   }
   renderStats();
@@ -4446,6 +4467,11 @@ function renderDetails(){
   var h='<div>Last Check: <b class="v">'+esc(fmt(s.lastCheck))+'</b> \u00B7 Last URL Change: <b class="v">'+esc(fmt(s.lastChange))
     +'</b> \u00B7 Playlist Update: <b class="v">'+(stamps||"\u2014")+'</b></div>';
   (s.errors||[]).forEach(function(m){h+='<div class="aus-err">\u274C '+esc(m)+'</div>';});
+  if(s.lastLog&&s.lastLog.t){
+    var ll=s.lastLog,lit=Array.isArray(ll.items)?ll.items:[];
+    h+='<div style="margin-top:6px">Last update by <b class="v">'+esc(ll.by||"")+'</b> \u00B7 '+esc(fmt(ll.t))+(ll.cat?' \u00B7 '+esc(ll.cat):'')+(ll.self?' \u00B7 '+esc(ll.self):'')+' \u2014 '+(lit.length?lit.length+' updated':'nothing changed')+'</div>';
+    lit.forEach(function(x){h+='<div style="padding-left:14px">\u2022 '+esc(x.n)+' \u2014 '+esc(x.from||"\u2014")+' \u279C '+esc(x.to||"\u2014")+'</div>';});
+  }
   var g={changed:[],unchanged:[],other:[],checkok:[],checkfail:[]};
   Object.keys(s.channels||{}).forEach(function(n){
     var r=s.channels[n];if(!r)return;
@@ -4532,7 +4558,10 @@ function markAutoRows(){
       if(srcByLabel(sv))tip="Auto Update - from "+SOURCES[srcByLabel(sv)].label;
       tip+=" \u00B7 Click \u26A1 to update only this channel";
     }
-    row.classList.toggle("aus-auto",isAuto);
+    var b0=row.querySelector('.admin-backup-row[data-backup-row="0"]');
+    var isB=!!(nk&&!isAuto&&b0&&(bOwnL||(autoBSet&&autoBSet[nk]&&!String((bSrcEl&&bSrcEl.value)||"").trim())));
+    row.classList.toggle("aus-auto",isAuto||isB);
+    if(b0)b0.classList.toggle("aus-auto-b",isB);
     var rowIx=String(row.getAttribute("data-row"));
     var left=row.querySelector(".admin-left"),badge=row.querySelector(".admin-left .aus-badge");
     if(badge){
@@ -4548,8 +4577,6 @@ function markAutoRows(){
     }else if(!isAuto&&badge){badge.remove();}
     paintStat(row,nk?rowStat[nk]:null,directStat(row));
     // Backup 1: \u26A1 শুধু ব্যাকআপ ১-এর সারিতে
-    var b0=row.querySelector('.admin-backup-row[data-backup-row="0"]');
-    var isB=!!(nk&&!isAuto&&b0&&(bOwnL||(autoBSet&&autoBSet[nk]&&!String((bSrcEl&&bSrcEl.value)||"").trim())));
     if(b0){
       var ctr=b0.querySelector(".admin-backup-controls"),bb=b0.querySelector(".aus-bbadge");
       if(isB&&ctr&&!bb){
@@ -4658,6 +4685,17 @@ function eligible(ch){
   }catch(e){return false;}
 }
 var pubBusy=false,PUB_COOLDOWN=3*60*1000;
+function recordUserUpdate(name,items,liveName){
+  try{
+    var s=loadState(),now=Date.now();
+    s.lastCheck=now;if(items.length)s.lastChange=now;
+    s.changedCount=items.length;s.lastBy="USER";
+    s.lastLog={by:"USER",t:now,items:items,self:name};
+    if(liveName){var ix=chIndex(-1,liveName);if(ix>=0){setHealthEntry(s,ix,"live",[],"");var c=CHANNELS[ix];if(c)c.status="LIVE";}}
+    saveState(s);pushMeta(s);
+    try{renderHeader();renderDetails();refreshStatusIcons();renderChannels();renderPublicCategories();}catch(e){}
+  }catch(e){}
+}
 function pubKey(n){return "SOIKAT_SELF_FIX_"+norm(n);}
 async function publicUpdate(ch0,say){
   var name=String((ch0&&ch0.name)||"").trim();if(!name)return;
@@ -4688,7 +4726,7 @@ async function publicUpdate(ch0,say){
         var plB={cfg:{source:"ayna"},cands:buildBackupCands({siteName:name,playlistName:name},parsed,curB,cur),win:null,fails:[]};
         await resolveChannel(plB,{canProbe:true,force:true,cache:{}});
         var wb=plB.win;
-        if(!wb){say("\u274C এখন কোনো চলনসই লিংক পাওয়া যায়নি। পরে আবার চেষ্টা করুন বা মেসেজ দিন।");return;}
+        if(!wb){recordUserUpdate(name,[],"");say("\u274C এখন কোনো চলনসই লিংক পাওয়া যায়নি। পরে আবার চেষ্টা করুন বা মেসেজ দিন।");return;}
         var labelB=(wb.src==="current")?(playlistOfUrl(parsed,curB)||String(bsU[bIx].source||"")):SOURCES[wb.src].label;
         if(wb.src!=="current"&&wb.url!==curB){
           var g2=await apiJsonp({action:"get"});
@@ -4702,6 +4740,7 @@ async function publicUpdate(ch0,say){
           await saveCentralPost({action:"save",channels:nx,categories:Array.isArray(g2.categories)?g2.categories:CATEGORIES});
           for(var zz=0;zz<CHANNELS.length;zz++){if(norm(CHANNELS[zz].name)===norm(name)){var lb=CHANNELS[zz].backups&&CHANNELS[zz].backups[bIx];if(lb){lb.url=wb.url;lb.source=labelB;lb.status="LIVE";}saveLocalCentralData();break;}}
         }
+        recordUserUpdate(name,(wb.src!=="current"&&wb.url!==curB)?[{n:name+" (Backup)",from:(playlistOfUrl(parsed,curB)||"old link"),to:labelB}]:[],"");
         say("\u2705 নতুন লিংক পাওয়া গেছে ("+labelB+") — চালানো হচ্ছে…");
         setTimeout(function(){try{playChannelInPage(Object.assign({},ch0,{url:wb.url,source:labelB}));}catch(e){}},700);
         return;
@@ -4711,8 +4750,8 @@ async function publicUpdate(ch0,say){
     var pl={cfg:cfg,cands:buildCands(cfg,parsed,cur),win:null,fails:[]};
     await resolveChannel(pl,{canProbe:true,force:true,cache:{}});
     var w=pl.win;
-    if(!w){say("\u274C এখন কোনো চলনসই লিংক পাওয়া যায়নি। পরে আবার চেষ্টা করুন বা মেসেজ দিন।");return;}
-    if(w.src==="current"||w.url===cur){say("\u2705 চেক করে লিংকটা এখন ঠিকই পাওয়া গেছে। আবার প্লে করে দেখুন।");return;}
+    if(!w){recordUserUpdate(name,[],"");say("\u274C এখন কোনো চলনসই লিংক পাওয়া যায়নি। পরে আবার চেষ্টা করুন বা মেসেজ দিন।");return;}
+    if(w.src==="current"||w.url===cur){recordUserUpdate(name,[],name);say("\u2705 চেক করে লিংকটা এখন ঠিকই পাওয়া গেছে। আবার প্লে করে দেখুন।");return;}
     var label=SOURCES[w.src].label;
     // সেভের ঠিক আগে আবার সর্বশেষ ডেটা নিয়ে শুধু এই চ্যানেলের লিংক বদলানো
     var f2=await apiJsonp({action:"get"});
@@ -4732,6 +4771,7 @@ async function publicUpdate(ch0,say){
         var si=document.querySelector('#adminRows .admin-row[data-row="'+li+'"] input[data-key="source"]');if(si)si.value=label;
       }catch(e2){}
     }
+    recordUserUpdate(name,[{n:name,from:(srcByLabel(ch.source)?SOURCES[srcByLabel(ch.source)].label:(playlistOfUrl(parsed,cur)||"old link")),to:label}],name);
     say("\u2705 স্ট্রিম আপডেট হয়েছে ("+label+") — আবার চালানো হচ্ছে…");
     setTimeout(function(){try{playChannelInPage(loc||Object.assign({},ch0,{url:w.url,source:label}));}catch(e){}},700);
   }catch(e){
@@ -4743,7 +4783,11 @@ document.addEventListener("click",function(e){
   if(!a)return;
   e.preventDefault();e.stopPropagation();
   var box=a.closest("[data-selffix]");
-  publicUpdate(window.__curPlayCh,function(t){if(box)box.textContent=t;});
+  publicUpdate(window.__curPlayCh,function(t){
+    if(!box)return;
+    if(t.charAt(0)==="\u23F3")box.innerHTML='<span class="selffix-spin">\u23F3</span>'+esc(t.slice(1));
+    else box.textContent=t;
+  });
 },true);
 
 /* ---------- সেন্ট্রাল meta (Last Update / Changed / health) ---------- */
@@ -4757,6 +4801,7 @@ function applyCentralMeta(d){
   if(s.metaAt&&m.savedAt&&m.savedAt<=s.metaAt)return;
   s.lastCheck=m.lastCheck||0;s.lastChange=m.lastChange||0;
   s.changedCount=typeof m.changedCount==="number"?m.changedCount:0;
+  s.lastBy=m.lastBy||"";s.lastLog=m.lastLog||null;
   if(m.stamps)s.stamps=m.stamps;
   if(m.health)s.health=m.health;
   if(m.results&&typeof m.results==="object")s.channels=m.results;
@@ -4774,7 +4819,7 @@ function applyCentralMeta(d){
 async function pushMeta(s){
   if(!metaSupported)return;
   var meta={v:1,savedAt:Date.now(),lastCheck:s.lastCheck||0,lastChange:s.lastChange||0,
-    changedCount:typeof s.changedCount==="number"?s.changedCount:0,stamps:s.stamps||{},health:s.health||{},
+    changedCount:typeof s.changedCount==="number"?s.changedCount:0,lastBy:s.lastBy||"",lastLog:s.lastLog||null,stamps:s.stamps||{},health:s.health||{},
     results:s.channels||{},errors:(s.errors||[]).slice(0,10),auto:s.auto||{},autoB:s.autoB||{},confirmed:s.confirmed||{},forced:s.forced||{},adopted:s.adopted||{},altSeen:s.altSeen||{}};
   try{await saveCentralPost({action:"saveMeta",meta:meta});s.metaAt=meta.savedAt;s.metaDirty=false;}
   catch(e){s.metaDirty=true;}
