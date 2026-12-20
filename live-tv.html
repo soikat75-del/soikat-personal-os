@@ -3565,6 +3565,19 @@ async function updateHealth(state,inScope,sync){
   }
   return changed;
 }
+// সেভ করা health অনুযায়ী 🟢/🔴 মিলিয়ে দেয় (নতুন চেক ছাড়াই) — শুধু Admin খোলা থাকলে
+function syncStatusFromHealth(){
+  var m=document.getElementById("adminModal");
+  if(!m||!m.classList.contains("show")||!CENTRAL_DATA_READY)return 0;
+  var h=loadState().health||{},keys=hKeys(),n=0;
+  CHANNELS.forEach(function(ch,i){
+    var x=keys[i]?h[keys[i]]:null;if(!x)return;
+    var want=x.s==="live"?"LIVE":"DEAD";
+    if(String(ch.status||"LIVE").toUpperCase()!==want){ch.status=want;n++;}
+  });
+  if(n){refreshStatusIcons();renderChannels();renderPublicCategories();scheduleAutoSave();}
+  return n;
+}
 function refreshStatusIcons(){
   var rows=document.querySelectorAll("#adminRows .admin-row");
   for(var i=0;i<rows.length;i++){
@@ -4453,6 +4466,7 @@ if(typeof origOpen==="function"){
   window.openAdmin=async function(){
     var r=await origOpen.apply(this,arguments);
     renderHeader();renderDetails();
+    try{syncStatusFromHealth();}catch(e){}
     return r;
   };
 }
@@ -4557,7 +4571,7 @@ function applyCentralMeta(d){
   if(m.altSeen&&typeof m.altSeen==="object")s.altSeen=m.altSeen;
   s.metaAt=m.savedAt||Date.now();
   saveState(s);
-  try{renderHeader();renderDetails();}catch(e){}
+  try{renderHeader();renderDetails();syncStatusFromHealth();}catch(e){}
 }
 async function pushMeta(s){
   if(!metaSupported)return;
