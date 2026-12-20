@@ -2004,7 +2004,6 @@ function setChannelPosition(index, rawPosition){
   const position = Number.parseInt(rawPosition, 10);
   if(!Number.isInteger(position) || position < 1 || position > CHANNELS.length){
     renderAdmin();
-    setAdminMessage(`Enter a serial number from 1 to ${CHANNELS.length}.`, "err");
     return;
   }
   const targetIndex = position - 1;
@@ -2515,36 +2514,56 @@ document.addEventListener("change", function(e){
       <div id="adminMessage" class="admin-message"></div>
     </div>
   </div>
+  <button type="button" id="adminScrollTopBtn" class="stt-btn" aria-label="Scroll to top" title="Back to top"><svg class="stt-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="stt-track" cx="22" cy="22" r="19"/><circle class="stt-prog" cx="22" cy="22" r="19"/></svg><svg class="stt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg></button>
 </div>
 
-<button type="button" id="scrollToTopBtn" aria-label="Scroll to top" title="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14.5 12 7.5l7 7" /></svg></button>
+<button type="button" id="scrollToTopBtn" class="stt-btn" aria-label="Scroll to top" title="Back to top"><svg class="stt-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="stt-track" cx="22" cy="22" r="19"/><circle class="stt-prog" cx="22" cy="22" r="19"/></svg><svg class="stt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg></button>
 <style>
-#scrollToTopBtn{position:fixed;right:20px;bottom:22px;z-index:9997;width:36px;height:36px;border:1px solid #31547e;border-radius:50%;background:rgba(10,25,45,.94);color:#cbd5e1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(8px);transition:opacity .2s ease,visibility .2s ease,transform .2s ease,border-color .2s ease}
-#scrollToTopBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#scrollToTopBtn.visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
-#scrollToTopBtn:hover{border-color:#5e8fff;background:#102845}
-@media(max-width:600px){#scrollToTopBtn{right:14px;bottom:16px;width:34px;height:34px}#scrollToTopBtn svg{width:19px;height:19px}}
+.stt-btn{position:fixed;right:20px;bottom:22px;z-index:9997;width:46px;height:46px;padding:0;border:1px solid rgba(120,160,255,.28);border-radius:50%;background:linear-gradient(145deg,rgba(24,52,92,.82),rgba(8,20,38,.9));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#eaf1ff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.03) inset;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(14px) scale(.85);transition:opacity .25s ease,visibility .25s ease,transform .25s cubic-bezier(.2,.9,.3,1.2),box-shadow .2s ease,border-color .2s ease;-webkit-tap-highlight-color:transparent}
+.stt-btn .stt-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.stt-btn .stt-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:2.2}
+.stt-btn .stt-prog{fill:none;stroke:#6f9bff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:119.4;stroke-dashoffset:119.4;transition:stroke-dashoffset .12s linear}
+.stt-btn .stt-arrow{position:relative;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.stt-btn.visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+.stt-btn:hover{border-color:#6f9bff;box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 18px rgba(95,140,255,.4)}
+.stt-btn:hover .stt-arrow{transform:translateY(-2px)}
+.stt-btn:active{transform:translateY(0) scale(.92)}
+#adminScrollTopBtn{position:absolute;z-index:3;right:22px;bottom:24px}
+@media(max-width:600px){.stt-btn{right:14px;bottom:16px;width:42px;height:42px}#adminScrollTopBtn{right:14px;bottom:16px}.stt-btn .stt-arrow{width:18px;height:18px}}
 /* Keep the SLEEP control clear of the longer RECORD SAVED label. */
 #recordButton.record-saved + #sleepTimerButton{left:124px!important}
 @media(max-width:700px){#recordButton.record-saved + #sleepTimerButton{left:124px!important}}
 </style>
 <script>
 (()=>{
- const btn=document.getElementById('scrollToTopBtn');
- if(!btn)return;
- const threshold=500;
- let scheduled=false;
- function update(){
-   const y=window.scrollY||document.documentElement.scrollTop||0;
-   const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-   // Show only after the page has genuinely scrolled down; wheel input alone does not count.
-   btn.classList.toggle('visible',maxScroll>threshold && y>threshold);
-   scheduled=false;
+ const C=119.4;
+ function setup(btn,getY,getMax,target,scrollTop,threshold){
+   if(!btn)return;
+   const prog=btn.querySelector('.stt-prog');
+   let scheduled=false;
+   function update(){
+     const y=getY(),max=getMax();
+     btn.classList.toggle('visible',max>threshold && y>threshold);
+     if(prog)prog.style.strokeDashoffset=String(C*(1-Math.min(1,Math.max(0,max>0?y/max:0))));
+     scheduled=false;
+   }
+   const req=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}};
+   target.addEventListener('scroll',req,{passive:true});
+   window.addEventListener('resize',req,{passive:true});
+   btn.addEventListener('click',e=>{e.stopPropagation();scrollTop()});
+   update();
+   return update;
  }
- window.addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}},{passive:true});
- window.addEventListener('resize',update,{passive:true});
- btn.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
- update();
+ setup(document.getElementById('scrollToTopBtn'),
+   ()=>window.scrollY||document.documentElement.scrollTop||0,
+   ()=>Math.max(0,document.documentElement.scrollHeight-window.innerHeight),
+   window,()=>window.scrollTo({top:0,behavior:'smooth'}),500);
+ const panel=document.querySelector('#adminModal .admin-panel'),abtn=document.getElementById('adminScrollTopBtn'),modal=document.getElementById('adminModal');
+ if(panel&&abtn){
+   const upd=setup(abtn,()=>panel.scrollTop,()=>Math.max(0,panel.scrollHeight-panel.clientHeight),panel,()=>panel.scrollTo({top:0,behavior:'smooth'}),300);
+   if(modal&&window.MutationObserver)new MutationObserver(()=>upd&&upd()).observe(modal,{attributes:true,attributeFilter:['class']});
+   if(window.ResizeObserver)new ResizeObserver(()=>upd&&upd()).observe(panel);
+ }
 })();
 </script>
 <div id="recordingActionDialog" class="sleep-timer-popup" role="dialog" aria-modal="true" aria-labelledby="recordingActionTitle" hidden>
@@ -3032,12 +3051,13 @@ const LIVE_SPORTS_SITES = [
 })();</script>
 <!--
 =========================================================
-AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> OTTPL -> Combined)
+AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> OTTPL -> Combined -> XT BDIX)
 ---------------------------------------------------------
 * শুধু নির্ধারিত চ্যানেলগুলোর Stream URL (url) এবং Source (playlist নাম) আপডেট করে।
 * name, category, logo, status, backups — কিছুই বদলায় না; কোনো চ্যানেল মোছা হয় না।
 * প্রতিটা লিংক ব্রাউজারে সত্যিই চালিয়ে দেখা হয় (ভিডিও + অডিও দুটোই থাকতে হবে)।
-* ক্রম: বর্তমান লিংক -> Ayna -> Jago -> Test -> OTTPL -> Combined (বর্তমান লিংক চললে কিছুই বদলায় না)।
+* ক্রম: বর্তমান লিংক -> Ayna -> Jago -> Test -> OTTPL -> Combined -> XT BDIX (৬ নম্বর) (বর্তমান লিংক চললে কিছুই বদলায় না)।
+* XT BDIX: চ্যানেলের নাম আলাদা, তাই নিচে XT_NAMES_RAW তালিকায় [সাইটের নাম, [প্লেলিস্টের নাম...]] দেওয়া আছে। অটো-আপডেট নেই এমন চ্যানেলের ম্যানুয়াল মেইন লিংক না ছুঁয়ে Backup-এ XT BDIX লিংক বসে। "offline"/"NO SIGNAL" স্থির ছবির স্ট্রিম বাদ যায়।
 * কোন স্ট্রিম অটো-আপডেটের আওতায় আছে তা ঠিক হয় অবস্থান দেখে: মেইনের Source box এ প্লেলিস্টের নাম (বা লিংকটা কোনো প্লেলিস্টে) থাকলে মেইনে কাজ হয়; না থাকলে ও Backup 1 এ থাকলে Backup 1 এ কাজ হয়। কখনো নতুন Backup তৈরি করা হয় না; logo কখনো ছোঁয়া হয় না।
 * কোনো লিংকই না চললে বর্তমান লিংক ও Source যেমন আছে তেমনই থাকে।
 * "UPDATE AUTOMATICALLY" চাপলে সব চ্যানেল নতুন করে চেক হয়; কোনো টাইমার/অটো রান নেই: শুধু বাটনে চাপলে (বা চ্যানেলের ⚡ চাপলে শুধু সেই চ্যানেল) চেক ও আপডেট হয়। ব্যর্থ লিংক ২ বার চেক করে তবেই বাদ যায়।
@@ -3059,10 +3079,31 @@ var SOURCES={
   jago:{label:"Jago BD", url:"https://raw.githubusercontent.com/sm-monirulislam/jago_bd_auto_update_playlist-/refs/heads/main/jago_bd_main.m3u"},
   test:{label:"Test",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/test_playlist.m3u"},
   ott:{label:"OTTPL",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u"},
-  comb:{label:"Combined",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/Combined_Live_TV.m3u"}
+  comb:{label:"Combined",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/Combined_Live_TV.m3u"},
+  xt:{label:"XT BDIX",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/xt_bdix_by_sm.m3u"}
 };
 // বর্তমান লিংক আগে চেক হয়; না চললে এই ক্রমে একটার পর একটা চেক হয়। কোনোটাই না চললে Combined।
 var PRIORITY=["ayna","jago","test","ott"];
+var XT_NAMES_RAW=[["Jamuna TV", ["JAMUNA TV", "JAMUNA TV HD"]], ["Somoy TV", ["SOMOY TV HD"]], ["Independent TV", ["INDEPENDENT"]], ["Ekattor TV", ["EKATTOR TV HD"]], ["Channel 24", ["CHANNEL 24 HD"]], ["ATN News", ["ATN NEWS HD"]], ["News 24", ["NEWS 24 HD"]], ["News 24 BD", ["NEWS 24 HD"]], ["DBC News", ["DBC NEWS HD"]], ["Star News", ["STAR NEWS HD"]], ["BTV News", ["BTV NEWS"]], ["ATN Bangla", ["ATN BANGLA HD"]], ["Channel I", ["CHANNEL I HD"]], ["Ekushey TV", ["EKUSHEY TV HD"]], ["NTV", ["NTV HD"]], ["RTV", ["RTV HD"]], ["Boishakhi TV", ["BOISHAKHAI TV HD"]], ["Bangla Vision", ["BANGLA VISION HD"]], ["My TV", ["MY TV HD"]], ["Mohona TV", ["MOHONA TV HD"]], ["Maasranga TV", ["MAASRANGA TV HD"]], ["Channel 9", ["CHANNEL 9 HD"]], ["Gazi TV", ["GAZI TV HD"]], ["Asian TV", ["ASIAN TV HD"]], ["Desh TV", ["DESH TV HD"]], ["SA TV", ["SATV HD"]], ["Bijoy TV", ["BIJOY TV HD"]], ["Deepto TV", ["DEEPTO TV HD"]], ["Nagorik TV", ["NAGORIK TV HD"]], ["Duronto TV", ["DURONTO TV HD"]], ["Ananda TV", ["ANANDA TV"]], ["Nexus TV", ["NEXUS TV HD"]], ["Ekhon TV", ["EKHON TV HD"]], ["Global TV", ["GLOBAL TV HD"]], ["Movie Bangla", ["MOVIE BANGLA"]], ["Bangla TV", ["BANGLA TV HD"]], ["Star Jalsha", ["STAR JALSHA"]], ["Jalsha Movies", ["JALSHA MOVIES SD*"]], ["Zee Bangla", ["ZEE BANGLA", "ZEE BANGLA HD*"]], ["Zee Bangla Sonar", ["ZEE BANGLA SONAR"]], ["Colors Bangla", ["COLORS BANGLA HD*"]], ["Colors Bangla Cinema", ["COLORS BANGLA CINEMA"]], ["Enterr 10 Bangla", ["IN: ENTER 10 BANGLA"]], ["Enter 10 Bangla", ["IN: ENTER 10 BANGLA"]], ["Sony Aath", ["SONY AATH*"]], ["Ruposhi Bangla", ["RUPOSHI BANGLA"]], ["Aakash Aath", ["AAKASH AATH"]], ["Sangeet Bangla", ["SANGEET BANGLA"]], ["DD Bangla", ["DD BANGLA"]], ["ABP Ananda", ["ABP ANANDA"]], ["R Plus", ["R PLUS News"]], ["TV 9 Bangla", ["TV 9 BANGLA"]], ["STAR SPORTS 1", ["IN: STAR SPORTS 1  HD*"]], ["STAR SPORTS SELECT 1 HD", ["IN: STAR SPORTS SELECT 1 HD"]], ["STAR SPORTS 3", ["IN: STAR SPORTS 3"]], ["T Sports", ["BD: T SPORTS", "BD: T SPORTS HD*"]], ["T Sports HD", ["BD: T SPORTS", "BD: T SPORTS HD*"]], ["SONY SPORTS TEN 1", ["IN: SONY SPORTS TEN 1 HD"]], ["SONY SPORTS TEN 2", ["IN: SONY SPORTS TEN 2 HD"]], ["SONY SPORTS TEN 3", ["IN: SONY SPORTS TEN 3 HD"]], ["DD Sports", ["IN: DD SPORTS HD"]], ["PTV SPORTS", ["PK: PTV SPORTS"]], ["WILLOW SPORTS", ["US: WILLOW SPORTS HD"]], ["RED BULL TV", ["RED BULL TV"]], ["ANIMAL PLANET HD", ["ANIMAL PLANET HD"]], ["Discovery Bangla", ["DISCOVERY BANGLA"]], ["Discovery HD", ["DISCOVERY HD"]], ["Discovery Science", ["DISCOVERY SCIENCE"]], ["Nat Geo Wild HD", ["NAT GEO WILD HD"]], ["Travel XP", ["TRAVEL XP HD"]], ["Sony MAX", ["SONY MAX HD"]], ["STAR GOLD", ["STAR GOLD HD"]], ["STAR GOLD 2", ["STAR GOLD 2"]], ["STAR GOLD ROMANCE", ["STAR GOLD ROMANCE"]], ["STAR GOLD THRILLS", ["STAR GOLD THRILLS"]], ["COLORS CINEPLEX", ["COLORS CINEPLEX HD"]], ["COLORS CINEPLEX BOLLYWOOD", ["COLORS CINEPLEX BOLLYWOOD*"]], ["COLORS CINEPLEX SUPERHIT", ["COLORS CINEPLEX SUPERHIT"]], ["ZEE Cinema HD", ["ZEE CINEMA HD"]], ["Star Plus", ["STAR PLUS"]], ["Star Bharat", ["STAR BHARAT HD"]], ["Sony Entertainment TV", ["SONY TV HD"]], ["Sony Entertainment", ["SONY TV HD"]], ["Sony SAB HD", ["SONY SAB HD"]], ["ZEE TV", ["ZEE TV HD"]], ["COLORS HD", ["COLORS HD"]], ["& TV", ["&TV HD"]], ["Monoranjan Grand", ["Manoranjan Grand"]], ["Manoranjan Grand", ["Manoranjan Grand"]], ["9XM", ["9XM"]], ["9X Jalwa", ["9X JALWA"]], ["Epic Music", ["EPIC MUSIC"]], ["MTV", ["MTV HD +"]], ["ZOOM", ["ZOOM"]], ["Music India", ["MUSIC INDIA"]], ["Hum Sitaray World", ["PK: HUM SITARAY"]], ["Nick Bangla", ["NICK BANGLA"]], ["Cartoon Network HD", ["IN: CARTOON NETWORK"]], ["Sony YAY!", ["SONY YAY !"]], ["Disney JR", ["Disney hindi", "DISNEY JUNIOR"]], ["Nick JR", ["NICK JR"]], ["STAR MOVIES HD", ["STAR MOVIES HD*"]], ["Sony PIX", ["SONY PIX HD"]], ["Sony BBC Earth", ["SONY BBC EARTH HD"]], ["Aljazeera News", ["AL JAZEERA"]], ["Fox News", ["US: FOX  NEWS"]], ["Republic Bangla", ["REPUBLIC BANGLA"]], ["BBC News", ["BBC NEWS"]], ["CNN", ["CNN INTERNATIONLA"]], ["B4U Music", ["B4U MUSIC"]], ["Zing", ["ZING"]], ["DW News", ["DW NEWS"]]];
+var XT_NAMES=Object.create(null);
+(function(){XT_NAMES_RAW.forEach(function(e){XT_NAMES[e[0].toLowerCase().replace(/[^a-z0-9]+/g,"")]=e[1];});})();
+function xtNamesFor(cfg){
+  var a=String((cfg&&cfg.siteName)||"").toLowerCase().replace(/[^a-z0-9]+/g,""),b=String((cfg&&cfg.playlistName)||"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+  return XT_NAMES[a]||XT_NAMES[b]||[];
+}
+// XT BDIX: আপনার দেওয়া নাম-তালিকা (ক্রম অনুযায়ী) আগে, তারপর সাধারণ নাম-মিল
+function lookupXt(p,cfg,mappedOnly){
+  var out=[];
+  function add(l){(l||[]).forEach(function(u){if(out.indexOf(u)<0)out.push(u);});}
+  xtNamesFor(cfg).forEach(function(n){add(p.urls[norm(n)]||p.canon[canon(n)]);});
+  if(!mappedOnly&&!out.length){
+    var names=[cfg.playlistName,cfg.siteName].concat(cfg.alt||[]),i;
+    for(i=0;i<names.length;i++){var l=p.urls[norm(names[i])];if(l&&l.length){add(l);break;}}
+    if(!out.length)for(i=0;i<names.length;i++){var l2=p.canon[canon(names[i])];if(l2&&l2.length){add(l2);break;}}
+  }
+  return out;
+}
+
 
 function A(site,pl,occ){return {siteName:site,playlistName:pl||site,source:"ayna",occurrence:occ||1};}
 function J(site,pl,occ){return {siteName:site,playlistName:pl||site,source:"jago",occurrence:occ||1};}
@@ -3153,7 +3194,7 @@ function slotOwned(url,source,parsed){return !!(playlistOfUrl(parsed,url)||srcBy
 function slotKey(url,source,parsed){
   var k=srcByLabel(source);if(k)return k;
   var u=String(url||"").trim().replace(/^https?:\/\//i,"");if(!u)return "";
-  var order=["ayna","jago","test","ott","comb"];
+  var order=["ayna","jago","test","ott","comb","xt"];
   for(var i=0;i<order.length;i++){var pl=parsed[order[i]];if(pl&&pl.urlSet&&pl.urlSet[u])return order[i];}
   return "";
 }
@@ -3170,6 +3211,7 @@ function discoverCfg(ch,parsed){
   if(sk&&parsed[sk])return {siteName:nm,playlistName:nm,source:sk,occurrence:1,discovered:true};
   return null;
 }
+function parseSrc(k,txt){var p=parsePlaylist(txt);if(k==="xt")p.isXt=true;return p;}
 function parsePlaylist(text){
   text=String(text||"");
   var out={urls:Object.create(null),canon:Object.create(null),mainUrls:Object.create(null),mainName:Object.create(null),urlSet:Object.create(null),stamp:""};
@@ -3214,6 +3256,7 @@ function parsePlaylist(text){
 // অন্য playlist-এ চ্যানেলের সব সম্ভাব্য নামে খোঁজে (হুবহু নাম আগে, তারপর শুধু অক্ষর/সংখ্যা মিলিয়ে)
 function lookupUrls(p,cfg){
   if(!p)return [];
+  if(p.isXt)return lookupXt(p,cfg,false);
   var names=[cfg.playlistName,cfg.siteName].concat(cfg.alt||[]),i,l;
   for(i=0;i<names.length;i++){l=p.urls[norm(names[i])];if(l&&l.length)return l;}
   for(i=0;i<names.length;i++){l=p.canon[canon(names[i])];if(l&&l.length)return l;}
@@ -3229,7 +3272,7 @@ function srcByLabel(v){
 }
 function playlistOfUrl(parsed,url){
   var u=String(url||"").trim().replace(/^https?:\/\//i,"");if(!u)return "";
-  var order=["ayna","jago","test","ott","comb"];
+  var order=["ayna","jago","test","ott","comb","xt"];
   for(var i=0;i<order.length;i++){var pl=parsed[order[i]];if(pl&&pl.urlSet&&pl.urlSet[u])return SOURCES[order[i]].label;}
   return "";
 }
@@ -3251,6 +3294,7 @@ function buildBackupCands(cfg,parsed,curB,mainUrl){
     lookupUrls(parsed[k],cfg).slice(0,2).forEach(function(u){add(u,k,1);});
   });
   if(parsed.comb)lookupUrls(parsed.comb,cfg).slice(0,9).forEach(function(u){add(u,"comb",2);});
+  if(parsed.xt)lookupUrls(parsed.xt,cfg).slice(0,6).forEach(function(u){add(u,"xt",3);}); // ৬ নম্বর: XT BDIX
   return c;
 }
 async function fetchPlaylist(url){
@@ -3277,10 +3321,26 @@ function probeAvailable(){
     return !!(v&&v.canPlayType&&v.canPlayType("application/vnd.apple.mpegurl"));
   }catch(e){return false;}
 }
+var OFF_KEY="SOIKAT_OFFLINE_SIGS",offSigs=(function(){try{var a=JSON.parse(localStorage.getItem(OFF_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}})(),xtSeen=[];
+function sigDiff(a,b){var s=0,n=Math.min(a.length,b.length);if(!n)return 999;for(var i=0;i<n;i++)s+=Math.abs(a[i]-b[i]);return s/n;}
+function sigFlat(f){var m=0,i;for(i=0;i<f.length;i++)m+=f[i];m/=f.length;var v=0;for(i=0;i<f.length;i++)v+=(f[i]-m)*(f[i]-m);return Math.sqrt(v/f.length)<12;} // প্রায় একরঙা (কালো/সাদা) ছবি শেখা হয় না
+function learnOff(f){
+  if(!f||sigFlat(f))return;
+  for(var i=0;i<offSigs.length;i++)if(sigDiff(offSigs[i],f)<4)return;
+  offSigs.push(f.map(function(x){return Math.round(x);}));if(offSigs.length>8)offSigs.shift();
+  try{localStorage.setItem(OFF_KEY,JSON.stringify(offSigs));}catch(e){}
+}
+// ৩টা আলাদা XT চ্যানেলে একই ছবি = কমন "offline" স্ক্রিন (HD/SD জোড়া ২টা, তাই ৩টা লাগে)
+function crossXt(url,f){
+  var u={};xtSeen.forEach(function(e){if(e.url!==url&&sigDiff(e.f,f)<4)u[e.url]=1;});
+  xtSeen.push({url:url,f:f});if(xtSeen.length>200)xtSeen.shift();
+  return Object.keys(u).length>=2;
+}
 function probeStream(rawUrl,opt){
   var LEN=!!(opt&&opt.lenient);
   return new Promise(function(resolve){
     var url=String(rawUrl||"");
+    var XT=/sm-monirul\.top/i.test(url); // XT BDIX লিংক: "channel is offline" / "NO SIGNAL" ছবি ধরার বাড়তি চেক
     var isEmbed=/youtube\.com|youtu\.be/i.test(url)||(/\/embed\//i.test(url)&&!/\.m3u8(?:$|[?#])/i.test(url));
     if(isEmbed){resolve({ok:true,ms:0,why:"embed (not verifiable)"});return;}
     // সাইটের প্লেয়ারের মতোই: HTTPS পেজে http লিংক https করে চেক
@@ -3296,7 +3356,14 @@ function probeStream(rawUrl,opt){
     var hls=null,hasA=false,hasV=false,codecsSeen=false,finished=false,t0=performance.now(),firstFrame=0,timer=null,poll=null;
     var verdict=null,lastCt=0,backJumps=0,rv=0,fragSeen={},loopWhy="";
     function finish(r){
-      if(finished)return;finished=true;
+      if(finished)return;
+      if(r.ok&&XT&&smp.length){
+        var lf=smp[smp.length-1],om="";
+        for(var oi=0;oi<offSigs.length&&!om;oi++)if(sigDiff(offSigs[oi],lf)<6)om="Offline / NO SIGNAL (matches a known offline screen)";
+        if(!om&&!sigFlat(lf)&&crossXt(url,lf)){learnOff(lf);om="Offline / NO SIGNAL (same screen on several channels)";}
+        if(om)r={ok:false,why:om};
+      }
+      finished=true;
       clearTimeout(timer);clearInterval(poll);
       try{if(hls)hls.destroy();}catch(e){}
       try{video.pause();video.removeAttribute("src");video.load();}catch(e){}
@@ -3319,15 +3386,35 @@ function probeStream(rawUrl,opt){
       try{video.requestVideoFrameCallback(rvcb);}catch(e){}
     }
     var lastAdv=0,advAt=performance.now(),maxSn=-1,snBack=0,lvlN=0,lastEnd=null,lvlSame=0;
+    var smp=[],cv=null,noCv=false,OFF_RX=/offline|no[-_ ]?signal|off[-_]?air/i;
+    function grabFrame(){
+      try{
+        if(!cv){cv=document.createElement("canvas");cv.width=48;cv.height=27;}
+        var cx=cv.getContext("2d",{willReadFrequently:true});
+        cx.drawImage(video,0,0,48,27);
+        var d=cx.getImageData(0,0,48,27).data,g=new Array(48*27);
+        for(var i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;
+        return g;
+      }catch(e){noCv=true;return null;}
+    }
+    // একই ছবি ৩টা নমুনাতেই (৩ সেকেন্ড পরপর) হুবহু একরকম = "offline / NO SIGNAL" স্থির ছবি
+    function staticWhy(){
+      if(!XT||smp.length<3)return "";
+      var maxd=0;
+      for(var k=1;k<smp.length;k++){var s=0,n=smp[k].length;for(var i=0;i<n;i++)s+=Math.abs(smp[k][i]-smp[k-1][i]);if(s/n>maxd)maxd=s/n;}
+      if(maxd<0.7){learnOff(smp[smp.length-1]);return "Offline / NO SIGNAL (picture never changes)";}
+      return "";
+    }
     timer=setTimeout(function(){
       // কিছুক্ষণ চলে তারপর বাফারিংয়ে আটকে গেলে (NaN / buffering) সেটা ঠিক ধরা হয় না — ব্যর্থ
-      if(verdict&&verdict.ok&&(video.currentTime||0)>=WATCH_SEC-1){finish(verdict);return;}
+      if(verdict&&verdict.ok&&(video.currentTime||0)>=WATCH_SEC-1){var sw0=staticWhy();finish(sw0?{ok:false,why:sw0}:verdict);return;}
       finish({ok:false,why:video.currentTime>0?"Buffering (stalls / stops early)":"Not loading (timeout)"});
     },LEN?45000:PROBE_TIMEOUT_MS);
     poll=setInterval(function(){
       var ct=video.currentTime||0,vw=video.videoWidth||0,fr=frames();
       if(vw>0&&fr>0&&!firstFrame)firstFrame=performance.now()-t0;
-      if(LEN&&vw>0&&fr>0&&ct>=3){finish({ok:true,why:"Plays (patient check)"});return;}
+      if(LEN&&!XT&&vw>0&&fr>0&&ct>=3){finish({ok:true,why:"Plays (patient check)"});return;}
+      if(XT&&!noCv&&vw>0&&fr>0&&((ct>=2.5&&smp.length===0)||(ct>=5.5&&smp.length===1)||(ct>=8.5&&smp.length===2))){var gf=grabFrame();if(gf)smp.push(gf);}
       // রিপিট/লুপ ধরা: সময় বারবার পিছনে ফিরে গেলে
       if(lastCt>0&&ct<lastCt-0.5&&!video.seeking)backJumps++;
       lastCt=ct;
@@ -3351,7 +3438,7 @@ function probeStream(rawUrl,opt){
       }
       if(verdict){
         if(!verdict.ok)finish(verdict);
-        else if(ct>=WATCH_SEC)finish(verdict);
+        else if(ct>=WATCH_SEC){var sw1=staticWhy();finish(sw1?{ok:false,why:sw1}:verdict);}
       }
     },300);
     try{
@@ -3368,6 +3455,7 @@ function probeStream(rawUrl,opt){
           try{
             var f=d&&d.frag;if(!f||f.type!=="main")return;
             var k=String(f.url||f.sn).split("?")[0];
+            if(XT&&OFF_RX.test(k))loopWhy="Offline / NO SIGNAL placeholder stream";
             fragSeen[k]=(fragSeen[k]||0)+1;
             if(fragSeen[k]>=3)loopWhy="Looping (same segment repeats)";
             // সেগমেন্ট নম্বর পিছনে ফিরে গেলে = একই জিনিস বারবার ঘুরছে
@@ -3377,6 +3465,7 @@ function probeStream(rawUrl,opt){
         hls.on(Hls.Events.LEVEL_LOADED,function(e,d){
           try{
             var dt=d&&d.details;if(!dt)return;
+            if(XT&&OFF_RX.test(String(dt.url||d.url||"").split("?")[0])){loopWhy="Offline / NO SIGNAL placeholder stream";return;}
             if(dt.live===false){loopWhy="Not live (fixed playlist, repeats)";return;}
             lvlN++;
             if(lastEnd!==null&&dt.endSN===lastEnd){if(++lvlSame>=3)loopWhy="Looping (playlist not advancing)";}else lvlSame=0;
@@ -3473,6 +3562,7 @@ function buildCands(cfg,parsed,cur){
     lookupUrls(parsed[k],cfg).slice(0,2).forEach(function(u){add(u,k,1);});
   });
   if(parsed.comb)lookupUrls(parsed.comb,cfg).slice(0,9).forEach(function(u){add(u,"comb",2);});
+  if(parsed.xt)lookupUrls(parsed.xt,cfg).slice(0,6).forEach(function(u){add(u,"xt",3);}); // ৬ নম্বর: XT BDIX
   return c;
 }
 async function resolveChannel(p,ctx){
@@ -3493,6 +3583,12 @@ async function resolveChannel(p,ctx){
     rs.forEach(function(x,k){if(x.ok&&(best<0||(x.ms||1e9)<(rs[best].ms||1e9)))best=k;});
     if(best>=0)win=batch[best];else fails.push("Combined: "+friendly(rs[0].why));
   }
+  // ৬ নম্বর: XT BDIX — একটার পর একটা (offline / NO SIGNAL হলে বাদ, পরের সিরিয়াল)
+  var t3=cands.filter(function(c){return c.tier===3;});
+  for(var x=0;x<t3.length&&!win;x++){
+    var rx=await probeCached(t3[x].url,ctx.force,ctx.cache);
+    if(rx.ok)win=t3[x];else{fw[t3[x].url]=rx.why;fails.push("XT BDIX: "+friendly(rx.why));}
+  }
   p.win=win;p.fails=fails;p.failWhy=fw;
 }
 function friendly(w){
@@ -3502,7 +3598,7 @@ function friendly(w){
     .replace(/Stream error: levelLoadTimeOut/g,"Stream list too slow (levelLoadTimeOut)")
     .replace(/Stream error: fragLoadTimeOut/g,"Video data too slow (fragLoadTimeOut)");
 }
-var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined))?$/;
+var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined|XT BDIX)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined|XT BDIX))?$/;
 
 /* ---------- health: LIVE / DEAD / NEED TO FIX ---------- */
 function hKeys(){
@@ -3777,7 +3873,7 @@ async function run(reason,only){
   try{
     var keys=Object.keys(SOURCES),parsed={};
     await Promise.all(keys.map(async function(k){
-      try{parsed[k]=parsePlaylist(await fetchPlaylist(SOURCES[k].url));}
+      try{parsed[k]=parseSrc(k,await fetchPlaylist(SOURCES[k].url));}
       catch(e){
         var msg=SOURCES[k].label+" playlist: "+((e&&e.message)||e);
         if(k==="ayna"||k==="jago")errors.push(msg);else warns.push(msg);
@@ -3937,6 +4033,48 @@ async function run(reason,only){
       else results[cj.key]={r:"checkfail",why:r.why,cu:cj.url,cw:r.why,kd:"check"};
     });
 
+    // ---- XT BDIX ব্যাকআপ: অটো-আপডেট নেই এমন চ্যানেলে মেইন (ম্যানুয়াল লিংক) না ছুঁয়ে XT BDIX লিংক ব্যাকআপে ----
+    var xtNew=0,xtTouched=false;
+    if(parsed.xt&&canProbe){
+      var xtJobs=[];
+      CHANNELS.forEach(function(ch,ix){
+        if(!ch||autoMap[ix]||skipCh(ch)||!inCat(ch))return;
+        if(single&&ix!==only.idx)return;
+        var nm=String(ch.name||"").trim();if(!nm)return;
+        var cfgX={siteName:nm,playlistName:nm};
+        if(!xtNamesFor(cfgX).length)return; // শুধু আপনার দেওয়া তালিকার চ্যানেল
+        var urls=lookupXt(parsed.xt,cfgX,true).filter(function(u){return /^https?:\/\//i.test(u)&&u.indexOf("|")===-1;}).slice(0,6);
+        if(!urls.length)return;
+        var bs=Array.isArray(ch.backups)?ch.backups:[],bi=-1;
+        bs.forEach(function(b,k){if(bi<0&&b&&(srcByLabel(b.source)==="xt"||playlistOfUrl(parsed,b.url)==="XT BDIX"))bi=k;});
+        if(bi===0)return; // Backup 1 এ থাকলে ওপরের (২) নম্বর ধাপই সামলায়
+        xtJobs.push({ch:ch,ix:ix,nm:nm,urls:urls,bi:bi,cur:bi>0?String(bs[bi].url||"").trim():""});
+      });
+      await mapPool(xtJobs,6,async function(j){
+        try{
+          var list=(j.cur?[j.cur]:[]).concat(j.urls.filter(function(u){return u!==j.cur;})),win=null,why="";
+          for(var q=0;q<list.length&&!win;q++){
+            var rx=await probeCached(list[q],true,state.probe);
+            if(rx.ok)win=list[q];else why=rx.why;
+          }
+          var key=j.nm+" (XT backup)",ch=j.ch;
+          if(CHANNELS[j.ix]!==ch||norm(ch.name)!==norm(j.nm))return;
+          if(!win){results[key]={r:"other",why:"XT BDIX: no working link ("+friendly(why||"offline")+")"+(j.bi<0?" \u2014 no backup created":" \u2014 kept current")};return;}
+          if(!Array.isArray(ch.backups))ch.backups=[];
+          if(j.bi<0){
+            // ইতোমধ্যে কেউ XT ব্যাকআপ বানিয়ে ফেললে আবার না
+            if(ch.backups.some(function(b){return b&&(srcByLabel(b.source)==="xt"||String(b.url||"").trim()===win);}))return;
+            ch.backups.push({url:win,source:"XT BDIX",status:"LIVE"});
+            xtNew++;xtTouched=true;results[key]={r:"changed",from:"new backup",route:"XT BDIX"};
+          }else{
+            var bb=ch.backups[j.bi];
+            if(bb&&String(bb.url||"").trim()===j.cur&&win!==j.cur){bb.url=win;bb.source="XT BDIX";xtNew++;xtTouched=true;results[key]={r:"changed",from:"XT BDIX",route:"XT BDIX"};}
+            else results[key]={r:"unchanged",route:"XT BDIX"};
+          }
+        }catch(e){}
+      });
+    }
+
     // ---- apply (মূল): url ও source ----
     state.prev=state.prev||{};
     var urlChanged=[],srcChanged=[];
@@ -4018,10 +4156,10 @@ async function run(reason,only){
       if(label&&bb&&String(bb.source||"")!==label){bb.source=label;bTouched=true;}
       results[nm]={r:changed?"changed":"unchanged",route:label,from:pl.fromL||""};
     });
-    if(bTouched){renderAdmin();}
-    changedCount+=bChanged;
-    if(urlChanged.length||srcChanged.length||bTouched){
-      anyChange=true;if(urlChanged.length||bChanged)state.lastChange=now;
+    if(bTouched||xtTouched){renderAdmin();}
+    changedCount+=bChanged+xtNew;
+    if(urlChanged.length||srcChanged.length||bTouched||xtTouched){
+      anyChange=true;if(urlChanged.length||bChanged||xtNew)state.lastChange=now;
       if(catOnly)needPub=true;else scheduleAutoSave(); // বিদ্যমান Auto Save
     }
     if(canProbe){try{var sCh=single?CHANNELS[only.idx]:null;var scn=await updateHealth(state,single?function(c){return c===sCh;}:inCat,true);if(scn){refreshStatusIcons();renderChannels();renderPublicCategories();if(catOnly)needPub=true;else scheduleAutoSave();}}catch(e){}}
@@ -4504,7 +4642,7 @@ async function publicUpdate(ch0,say){
     if(ix<0){say("\u2139 এই চ্যানেল পাওয়া যায়নি।");return;}
     var ch=F[ix],cur=String(ch.url||"").trim();
     var parsed={};
-    await Promise.all(Object.keys(SOURCES).map(async function(k){try{parsed[k]=parsePlaylist(await fetchPlaylist(SOURCES[k].url));}catch(e){}}));
+    await Promise.all(Object.keys(SOURCES).map(async function(k){try{parsed[k]=parseSrc(k,await fetchPlaylist(SOURCES[k].url));}catch(e){}}));
     if(!Object.keys(parsed).length)throw new Error("playlists");
     var b0=(Array.isArray(ch.backups)&&ch.backups[0])||null,ex=explicitFor(ch),cfg=null;
     if(slotOwned(ch.url,ch.source,parsed))cfg=ex||discoverCfg(ch,parsed);
