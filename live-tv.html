@@ -3321,7 +3321,7 @@ function probeAvailable(){
     return !!(v&&v.canPlayType&&v.canPlayType("application/vnd.apple.mpegurl"));
   }catch(e){return false;}
 }
-var OFF_KEY="SOIKAT_OFFLINE_SIGS",offSigs=(function(){try{var a=JSON.parse(localStorage.getItem(OFF_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}})(),xtSeen=[];
+var OFF_KEY="SOIKAT_OFFLINE_SIGS2",offSigs=(function(){try{var a=JSON.parse(localStorage.getItem(OFF_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}})(),xtSeen=[];
 function sigDiff(a,b){var s=0,n=Math.min(a.length,b.length);if(!n)return 999;for(var i=0;i<n;i++)s+=Math.abs(a[i]-b[i]);return s/n;}
 function sigFlat(f){var m=0,i;for(i=0;i<f.length;i++)m+=f[i];m/=f.length;var v=0;for(i=0;i<f.length;i++)v+=(f[i]-m)*(f[i]-m);return Math.sqrt(v/f.length)<12;} // প্রায় একরঙা (কালো/সাদা) ছবি শেখা হয় না
 function learnOff(f){
@@ -3331,8 +3331,14 @@ function learnOff(f){
   try{localStorage.setItem(OFF_KEY,JSON.stringify(offSigs));}catch(e){}
 }
 // ৩টা আলাদা XT চ্যানেলে একই ছবি = কমন "offline" স্ক্রিন (HD/SD জোড়া ২টা, তাই ৩টা লাগে)
+function xtBase(url){
+  var m=String(url||"").match(/[?&]id=([^&]+)/i),id=(m?m[1]:String(url||"")).toLowerCase();
+  for(var i=0;i<3;i++)id=id.replace(/_(hd|sd|\d+)$/,"");
+  return id;
+}
 function crossXt(url,f){
-  var u={};xtSeen.forEach(function(e){if(e.url!==url&&sigDiff(e.f,f)<4)u[e.url]=1;});
+  var me=xtBase(url),u={};
+  xtSeen.forEach(function(e){var b=xtBase(e.url);if(b!==me&&sigDiff(e.f,f)<3)u[b]=1;});
   xtSeen.push({url:url,f:f});if(xtSeen.length>200)xtSeen.shift();
   return Object.keys(u).length>=2;
 }
@@ -3402,8 +3408,7 @@ function probeStream(rawUrl,opt){
       if(!XT||smp.length<3)return "";
       var maxd=0;
       for(var k=1;k<smp.length;k++){var s=0,n=smp[k].length;for(var i=0;i<n;i++)s+=Math.abs(smp[k][i]-smp[k-1][i]);if(s/n>maxd)maxd=s/n;}
-      if(maxd<0.7){learnOff(smp[smp.length-1]);return "Offline / NO SIGNAL (picture never changes)";}
-      return "";
+      return ""; // স্থির ছবি দেখে ডেড ধরা বন্ধ: শোয়ের গ্রাফিক্স/স্লেটও স্থির থাকে, তাই ভুল হয়
     }
     timer=setTimeout(function(){
       // কিছুক্ষণ চলে তারপর বাফারিংয়ে আটকে গেলে (NaN / buffering) সেটা ঠিক ধরা হয় না — ব্যর্থ
