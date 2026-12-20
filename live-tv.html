@@ -1138,6 +1138,16 @@ if ('serviceWorker' in navigator) {
 }
 </style>
 
+<style id="compact-header">
+header.topbar{height:44px!important;padding:0 24px!important}
+header.topbar .logo{font-size:13px!important;letter-spacing:.16em!important}
+#tvPlayerContainer{top:44px!important;scroll-margin-top:44px!important}
+@media(max-width:700px){
+  header.topbar{height:38px!important;padding:0 12px!important}
+  header.topbar .logo{font-size:11.5px!important;letter-spacing:.1em!important}
+  #tvPlayerContainer{top:38px!important;scroll-margin-top:38px!important}
+}
+</style>
 </head>
 
 <body>
@@ -3629,6 +3639,8 @@ async function updateHealth(state,inScope,sync){
     var pr=state.probe[u];
     if(!pr){try{pr=await probeCached(u,false,state.probe);}catch(e){pr={ok:false,why:String((e&&e.message)||e)};}}
     if(pr.ok){okMap[u]=1;return;}
+    // নিশ্চিত ব্যর্থতা (ফিক্সড ভিডিও/লুপ/অফলাইন/NO SIGNAL) ধৈর্য-চেকে আর "চলছে" হয়ে যাবে না
+    if(/^(Not live|Looping|Offline|No video|No audio)/i.test(String(pr.why||""))){whyMap[u]=friendly(pr.why);return;}
     var lr;try{lr=await probeOnce(u,{lenient:true});}catch(e){lr={ok:false,why:String((e&&e.message)||e)};}
     if(lr&&lr.ok)okMap[u]=1;else whyMap[u]=friendly((lr&&lr.why)||pr.why||"Not working");
   }
