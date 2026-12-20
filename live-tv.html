@@ -3897,6 +3897,17 @@ async function run(reason,only){
     var canProbe=probeAvailable(),force=true;
     state.probe=state.probe||{};
 
+    // ---- একবারের ফ্রেশ শুরু: আগের ভুলে বসানো XT BDIX ব্যাকআপ মোছা (শুধু XT প্লেলিস্টের লিংক; আপনার ম্যানুয়াল ব্যাকআপ ছোঁয়া হয় না) ----
+    var xtNew=0,xtTouched=false;
+    if(!partial&&parsed.xt&&!state.bkClean2){
+      CHANNELS.forEach(function(ch){
+        if(!ch||!Array.isArray(ch.backups))return;
+        var keep=ch.backups.filter(function(b){return !(b&&playlistOfUrl(parsed,b.url)==="XT BDIX");});
+        if(keep.length!==ch.backups.length){ch.backups=keep;xtTouched=true;}
+      });
+      state.bkClean2=1;
+      if(xtTouched){renderAdmin();scheduleAutoSave();}
+    }
     // ---- (১) কোন স্ট্রিম অটো-আপডেটের আওতায়: অবস্থান দেখে ঠিক হয় (মেইন নাকি Backup 1) ----
     var autoMap=Object.create(null),extraAuto={},autoB={},explicit=Object.create(null),swapped=0;
     state.adopted=state.adopted||{};
@@ -4033,43 +4044,39 @@ async function run(reason,only){
       else results[cj.key]={r:"checkfail",why:r.why,cu:cj.url,cw:r.why,kd:"check"};
     });
 
-    // ---- XT BDIX ব্যাকআপ: অটো-আপডেট নেই এমন চ্যানেলে মেইন (ম্যানুয়াল লিংক) না ছুঁয়ে XT BDIX লিংক ব্যাকআপে ----
-    var xtNew=0,xtTouched=false;
-    if(parsed.xt&&canProbe){
+    // ---- ব্যাকআপ: অটো-আপডেট নেই এমন চ্যানেলে মেইন (ম্যানুয়াল লিংক) না ছুঁয়ে ৬টা প্লেলিস্ট (Ayna → Jago → Test → OTTPL → Combined → XT BDIX) খুঁজে ব্যাকআপে বসানো ----
+    if(canProbe){
       var xtJobs=[];
       CHANNELS.forEach(function(ch,ix){
         if(!ch||autoMap[ix]||skipCh(ch)||!inCat(ch))return;
         if(single&&ix!==only.idx)return;
         var nm=String(ch.name||"").trim();if(!nm)return;
-        var cfgX={siteName:nm,playlistName:nm};
-        if(!xtNamesFor(cfgX).length)return; // শুধু আপনার দেওয়া তালিকার চ্যানেল
-        var urls=lookupXt(parsed.xt,cfgX,true).filter(function(u){return /^https?:\/\//i.test(u)&&u.indexOf("|")===-1;}).slice(0,6);
-        if(!urls.length)return;
+        var mainUrl=String(ch.url||"").trim();
         var bs=Array.isArray(ch.backups)?ch.backups:[],bi=-1;
-        bs.forEach(function(b,k){if(bi<0&&b&&(srcByLabel(b.source)==="xt"||playlistOfUrl(parsed,b.url)==="XT BDIX"))bi=k;});
-        if(bi===0)return; // Backup 1 এ থাকলে ওপরের (২) নম্বর ধাপই সামলায়
-        xtJobs.push({ch:ch,ix:ix,nm:nm,urls:urls,bi:bi,cur:bi>0?String(bs[bi].url||"").trim():""});
+        bs.forEach(function(b,k){if(bi<0&&b&&slotOwned(b.url,b.source,parsed))bi=k;});
+        if(bi===0)return; // Backup 1 অটো-আপডেটের আওতায় থাকলে ওপরের (২) নম্বর ধাপই সামলায়
+        var cur=bi>0?String(bs[bi].url||"").trim():"";
+        var cands=buildBackupCands({siteName:nm,playlistName:nm},parsed,cur,mainUrl);
+        if(!cands.some(function(c){return c.src!=="current";}))return; // কোনো প্লেলিস্টে নাম নেই
+        xtJobs.push({ch:ch,ix:ix,nm:nm,cands:cands,bi:bi,cur:cur});
       });
       await mapPool(xtJobs,6,async function(j){
         try{
-          var list=(j.cur?[j.cur]:[]).concat(j.urls.filter(function(u){return u!==j.cur;})),win=null,why="";
-          for(var q=0;q<list.length&&!win;q++){
-            var rx=await probeCached(list[q],true,state.probe);
-            if(rx.ok)win=list[q];else why=rx.why;
-          }
-          var key=j.nm+" (XT backup)",ch=j.ch;
+          var pl={cfg:{source:"ayna"},cands:j.cands,win:null,fails:[]};
+          await resolveChannel(pl,{canProbe:true,force:true,cache:state.probe});
+          var key=j.nm+" (Backup)",ch=j.ch,w=pl.win;
           if(CHANNELS[j.ix]!==ch||norm(ch.name)!==norm(j.nm))return;
-          if(!win){results[key]={r:"other",why:"XT BDIX: no working link ("+friendly(why||"offline")+")"+(j.bi<0?" \u2014 no backup created":" \u2014 kept current")};return;}
+          if(!w){results[key]={r:"other",why:"No working backup link found in any playlist"+(j.bi<0?" \u2014 no backup created":" \u2014 kept current")};return;}
           if(!Array.isArray(ch.backups))ch.backups=[];
+          var label=(w.src==="current")?(playlistOfUrl(parsed,j.cur)||""):SOURCES[w.src].label;
           if(j.bi<0){
-            // ইতোমধ্যে কেউ XT ব্যাকআপ বানিয়ে ফেললে আবার না
-            if(ch.backups.some(function(b){return b&&(srcByLabel(b.source)==="xt"||String(b.url||"").trim()===win);}))return;
-            ch.backups.push({url:win,source:"XT BDIX",status:"LIVE"});
-            xtNew++;xtTouched=true;results[key]={r:"changed",from:"new backup",route:"XT BDIX"};
+            if(ch.backups.some(function(b){return b&&String(b.url||"").trim()===w.url;}))return;
+            ch.backups.push({url:w.url,source:label,status:"LIVE"});
+            xtNew++;xtTouched=true;results[key]={r:"changed",from:"new backup",route:label};
           }else{
             var bb=ch.backups[j.bi];
-            if(bb&&String(bb.url||"").trim()===j.cur&&win!==j.cur){bb.url=win;bb.source="XT BDIX";xtNew++;xtTouched=true;results[key]={r:"changed",from:"XT BDIX",route:"XT BDIX"};}
-            else results[key]={r:"unchanged",route:"XT BDIX"};
+            if(bb&&String(bb.url||"").trim()===j.cur&&w.src!=="current"&&w.url!==j.cur){bb.url=w.url;bb.source=label;xtNew++;xtTouched=true;results[key]={r:"changed",from:playlistOfUrl(parsed,j.cur)||"\u2014",route:label};}
+            else results[key]={r:"unchanged",route:label};
           }
         }catch(e){}
       });
