@@ -1766,6 +1766,7 @@ body:has(#editorPanel.keep-existing-open.mobile-open) .keep-editor-backdrop{disp
 </style>
 </style>
 
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#030914">
@@ -1998,7 +1999,7 @@ function applySavedSidebarState(){
   layout.classList.toggle("sidebar-collapsed",!open);
  }
 }
-function goBack(){if(document.getElementById("editorPanel").classList.contains("mobile-open")){closeMobileEditor();return;}if(document.getElementById("keepLayout").classList.contains("sidebar-open")){document.getElementById("keepLayout").classList.remove("sidebar-open");return;}if(history.length>1)history.back();}
+function goBack(){if(document.getElementById("editorPanel").classList.contains("mobile-open")){closeMobileEditor();return;}if(document.getElementById("keepLayout").classList.contains("sidebar-open")){document.getElementById("keepLayout").classList.remove("sidebar-open");return;}location.replace("index.html");}
 function refreshKeepNotes(){
  const btn=document.querySelector(".keep-header-actions button[aria-label='Refresh']");
  if(btn){btn.classList.remove("refreshing");void btn.offsetWidth;btn.classList.add("refreshing");}
