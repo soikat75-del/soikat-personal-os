@@ -402,6 +402,7 @@ footer{display:flex;align-items:center;justify-content:center;gap:35px;margin-to
 
 </style>
 
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#030914">
@@ -515,7 +516,7 @@ if ('serviceWorker' in navigator) {
 
 <div class="wrap" style="padding-top:72px">
 <header>
-  <a class="header-back" href="javascript:history.back()">← Back</a>
+  <a class="header-back" href="index.html" onclick="location.replace(this.href);return false;">← Back</a>
   <div class="header-brand">SOIKAT · 200D PLAN</div>
   <div class="header-range">01 Oct 2026 → 18 Apr 2027</div>
 </header>
