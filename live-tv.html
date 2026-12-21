@@ -897,6 +897,7 @@ footer{
 @media(max-width:700px){#recordButton{bottom:6px;left:6px;padding:3px 5px;font-size:9px}.recording-tools{width:calc(100% - 20px)}.recordings-card{padding:14px}.recording-item{flex-wrap:wrap}.recording-item button{padding:7px}}
 </style>
 
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#030914">
@@ -1153,7 +1154,7 @@ header.topbar .logo{font-size:13px!important;letter-spacing:.16em!important}
 <body>
 
 <header class="topbar">
-  <a class="back" id="pageBackLink" href="javascript:history.back()">← Back</a>
+  <a class="back" id="pageBackLink" href="index.html">← Back</a>
   <div class="logo">SOIKAT · LIVE TV</div>
   <div class="clock-stack"><div class="session-timer timer-stage-0" id="sessionTimer" aria-label="Session timer">00:00:00</div><div class="header-controls"><button type="button" id="sleepTimerButton" aria-label="Sleep timer" title="Sleep timer" aria-haspopup="dialog" aria-controls="sleepTimerPopup">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
@@ -2390,8 +2391,9 @@ document.addEventListener("change", function(e){
   if(backButton){
     backButton.addEventListener("click",function(e){
       e.preventDefault();
+      if(window.__soikatRecordingActive) return;
       resetSessionTimer();
-      history.back();
+      location.replace("index.html");
     });
   }
 
@@ -2741,7 +2743,7 @@ document.addEventListener("change", function(e){
   closeLibrary.addEventListener("click",()=>{library.hidden=true;resetPlayback()});
   library.addEventListener("click",e=>{if(e.target===library){library.hidden=true;resetPlayback()}});
   list.addEventListener("click",async e=>{const playBtn=e.target.closest("[data-play-recording]"),downloadBtn=e.target.closest("[data-download-recording]"),deleteBtn=e.target.closest("[data-delete-recording]"),renameBtn=e.target.closest("[data-rename-recording]");const btn=playBtn||downloadBtn||deleteBtn||renameBtn;if(!btn)return;try{const id=btn.dataset.playRecording||btn.dataset.downloadRecording||btn.dataset.deleteRecording||btn.dataset.renameRecording;const item=await getRecording(id);if(!item)return;if(playBtn){const row=btn.closest("[data-recording-item]");const player=row?.querySelector("[data-inline-player]");if(!player)return;document.querySelectorAll(".recording-inline-player").forEach(v=>{if(v!==player){v.pause();v.hidden=true;v.removeAttribute("src");v.load()}});if(player.hidden){player.src=URL.createObjectURL(item.blob);player.hidden=false;player.play().catch(()=>{});btn.title="Close player";btn.setAttribute("aria-label","Close player");btn.innerHTML="×";showChangeToast("Playing recording")}else{player.pause();player.hidden=true;player.removeAttribute("src");player.load();btn.title="Play recording";btn.setAttribute("aria-label","Play recording");btn.innerHTML="▶";showChangeToast("Player closed")}}else if(downloadBtn){const url=URL.createObjectURL(item.blob);const a=document.createElement("a");a.href=url;a.download=(item.name||"Live TV recording").replace(/[^a-z0-9-_]+/gi,"_")+(item.mimeType&&item.mimeType.includes("mp4")?".mp4":".webm");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showChangeToast("Download started")}else if(renameBtn){const nextName=await askAction("Rename recording","Enter a new name for this recording:","SAVE",item.name||"Live TV recording");if(nextName&&nextName.trim()&&nextName.trim()!==(item.name||"")){item.name=nextName.trim();await dbAction("readwrite",s=>s.put(item));await refreshLibrary();showChangeToast("Recording renamed")}}else if(await askAction("Delete recording","This recording will be permanently deleted. Are you sure?","DELETE")===true){await dbAction("readwrite",s=>s.delete(id));await refreshLibrary();showChangeToast("Recording deleted")}}catch(err){status.textContent="Unable to access this recording."}});
-  document.getElementById("pageBackLink")?.addEventListener("click",async e=>{if(window.__soikatRecordingActive){e.preventDefault();if(await window.__soikatConfirmRecordingInterruption("Going back")){window.__soikatRecordingActive=false;history.back();}}});
+  document.getElementById("pageBackLink")?.addEventListener("click",async e=>{if(window.__soikatRecordingActive){e.preventDefault();if(await window.__soikatConfirmRecordingInterruption("Going back")){window.__soikatRecordingActive=false;location.replace("index.html");}}});
   window.addEventListener("beforeunload",e=>{if(recorder&&recorder.state==="recording"){e.preventDefault();e.returnValue="Recording is in progress. Leaving may interrupt the recording."}});
   refreshLibrary();
 })();
@@ -2968,7 +2970,7 @@ const LIVE_SPORTS_SITES = [
     moveClockIn();
     viewer.classList.add("open");viewerOpen=true;
     document.body.style.overflow="hidden";
-    try{history.pushState({sportsViewer:1},"");pushed=true}catch(e){pushed=false}
+    pushed=false;
   }
   function closeViewer(fromPop){
     if(!viewerOpen)return;
@@ -2977,7 +2979,7 @@ const LIVE_SPORTS_SITES = [
     moveClockOut();
     frame.src="about:blank";
     document.body.style.overflow="";
-    if(!fromPop&&pushed){try{history.back()}catch(e){}}
+    
     pushed=false;
   }
   const pm=document.getElementById("playerMessage");
