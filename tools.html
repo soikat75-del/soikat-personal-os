@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<meta name="theme-color" content="#030914">
+<title>TOOLS — SOIKAT</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    min-height:100vh;
+    background:#030914;
+    color:#fff;
+    font-family:Arial,Helvetica,sans-serif;
+    overflow-x:hidden;
+}
+
+/* ================= BACKGROUND ================= */
+body::before{
+    content:"";position:fixed;inset:0;z-index:-3;
+    background:
+        radial-gradient(circle at 5% 0%,rgba(20,75,210,.28),transparent 32%),
+        radial-gradient(circle at 100% 100%,rgba(255,140,40,.16),transparent 32%),
+        linear-gradient(135deg,#020812,#050c18 55%,#080412);
+}
+body::after{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background-image:
+        linear-gradient(rgba(70,120,255,.065) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(70,120,255,.065) 1px,transparent 1px);
+    background-size:72px 72px;
+    transform:perspective(700px) rotateX(58deg) scale(1.5) translateY(12%);
+    transform-origin:center bottom;
+}
+
+.container{
+    width:min(1200px,92%);
+    min-height:100vh;
+    margin:auto;
+    padding:clamp(30px,5vw,60px) 0 30px;
+    display:flex;
+    flex-direction:column;
+}
+
+/* ================= TOP BAR ================= */
+.back{
+    align-self:flex-start;
+    display:inline-flex;align-items:center;gap:8px;
+    padding:9px 16px;
+    border:1px solid rgba(90,145,255,.45);
+    border-radius:999px;
+    background:rgba(2,12,25,.55);
+    backdrop-filter:blur(8px);
+    color:#9db8ea;
+    font-size:12px;font-weight:700;letter-spacing:2px;
+    text-decoration:none;
+    transition:.3s ease;
+}
+.back:hover{color:#fff;border-color:rgba(120,180,255,.95);transform:translateX(-3px)}
+
+/* ================= HEADER ================= */
+.header{text-align:center;margin:clamp(28px,4vw,44px) 0 clamp(34px,5vw,54px)}
+.logo{
+    font-size:clamp(44px,7vw,82px);
+    font-weight:900;line-height:1;
+    letter-spacing:clamp(8px,1.6vw,18px);
+    margin-left:clamp(8px,1.6vw,18px);
+    background:linear-gradient(110deg,#ffb44d,#ffffff 30%,#ffd9a0 52%,#ffffff 70%,#ff7a59);
+    background-size:250% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:shine 7s linear infinite;
+}
+@keyframes shine{to{background-position:250% center}}
+.subtitle{
+    margin-top:18px;color:#6c7fa6;
+    font-size:clamp(9px,1vw,13px);font-weight:600;
+    letter-spacing:clamp(5px,1vw,10px);
+}
+.header-line{
+    width:175px;max-width:35vw;height:1px;margin:24px auto 0;
+    background:linear-gradient(90deg,transparent,#ffb44d,#ff7a59,transparent);
+    box-shadow:0 0 15px rgba(255,150,60,.55);
+}
+
+/* ================= TOOL CARDS ================= */
+.tools{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:clamp(14px,1.6vw,22px);
+}
+
+.tool{
+    position:relative;
+    display:flex;flex-direction:column;gap:14px;
+    min-height:190px;
+    padding:clamp(18px,2vw,26px);
+    border-radius:clamp(16px,1.5vw,22px);
+    border:1px solid rgba(255,180,77,.45);
+    background:
+        radial-gradient(circle at 100% 0%,rgba(255,150,40,.14),transparent 45%),
+        #07101c;
+    color:#fff;text-decoration:none;
+    overflow:hidden;
+    transition:transform .35s ease,box-shadow .35s ease,border-color .35s ease;
+}
+.tool:hover{
+    transform:translateY(-6px);
+    border-color:rgba(255,200,120,.95);
+    box-shadow:0 22px 60px rgba(0,0,0,.5),0 0 32px rgba(255,150,40,.14);
+}
+
+.tool-icon{
+    width:50px;height:50px;border-radius:13px;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(255,180,77,.75);
+    background:rgba(2,12,25,.55);
+    transition:.35s ease;
+}
+.tool:hover .tool-icon{transform:translateY(-3px) scale(1.08)}
+.tool-icon svg{width:55%;height:55%;fill:none;stroke:#ffb44d;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.tool-name{font-size:clamp(17px,1.5vw,20px);font-weight:800;letter-spacing:2px}
+.tool-desc{margin-top:6px;color:#8ea3cc;font-size:14px;line-height:1.5}
+
+.tool-foot{
+    margin-top:auto;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding-top:12px;
+    border-top:1px solid rgba(255,180,77,.16);
+    color:#6c7fa6;font-size:12px;letter-spacing:.5px;
+}
+.tool-host{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool-arrow{color:#ffb44d;font-size:18px;transition:transform .3s ease}
+.tool:hover .tool-arrow{transform:translate(3px,-3px)}
+
+.empty{
+    grid-column:1/-1;text-align:center;color:#6c7fa6;padding:40px 0;
+}
+
+/* ================= FOOTER ================= */
+.footer{
+    margin-top:auto;padding-top:48px;
+    display:flex;align-items:center;justify-content:center;gap:18px;
+    color:#6c7fa6;font-size:13px;letter-spacing:1px;
+}
+.footer-line{flex:1;max-width:160px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,180,77,.5))}
+.footer-line.right{transform:scaleX(-1)}
+.heart{color:#ff5c7a}
+.footer-soikat{color:#ffb44d;font-weight:700}
+
+/* ================= VIEWER (opens tools inside this site) ================= */
+.viewer{
+    position:fixed;inset:0;z-index:100;
+    display:none;flex-direction:column;
+    background:#030914;
+}
+.viewer.open{display:flex}
+.viewer-bar{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:10px;
+    padding:10px 14px;
+    padding-top:max(10px,env(safe-area-inset-top));
+    border-bottom:1px solid rgba(255,180,77,.3);
+    background:rgba(5,12,24,.96);
+}
+.v-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;
+    border:1px solid rgba(255,180,77,.5);
+    border-radius:999px;
+    background:rgba(2,12,25,.7);
+    color:#ffd9a0;
+    font:700 12px Arial,Helvetica,sans-serif;letter-spacing:1.5px;
+    cursor:pointer;text-decoration:none;white-space:nowrap;
+    transition:.25s ease;
+}
+.v-btn:hover{color:#fff;border-color:rgba(255,200,120,.95)}
+.v-title{
+    flex:1;min-width:0;text-align:center;
+    font-size:13px;font-weight:800;letter-spacing:3px;color:#fff;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.viewer-body{position:relative;flex:1;min-height:0}
+.viewer-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.v-loading{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#6c7fa6;font-size:12px;letter-spacing:4px;pointer-events:none;
+}
+@media(max-width:560px){.v-btn .lbl{display:none}.v-title{letter-spacing:2px}}
+
+@media(max-width:900px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tools{grid-template-columns:1fr}.tool{min-height:160px}}
+@media(prefers-reduced-motion:reduce){.logo{animation:none}.tool,.tool-icon,.tool-arrow,.back{transition:none}}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <a class="back" href="index.html">← HOME</a>
+
+    <header class="header">
+        <h1 class="logo">TOOLS</h1>
+        <div class="subtitle">HANDY ONLINE TOOLS</div>
+        <div class="header-line"></div>
+    </header>
+
+    <main class="tools" id="tools"></main>
+
+    <footer class="footer">
+        <span class="footer-line"></span>
+        <div>Built with <span class="heart">♥</span> by <span class="footer-soikat">Soikat</span></div>
+        <span class="footer-line right"></span>
+    </footer>
+
+</div>
+
+<!-- ================= VIEWER ================= -->
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Tool">
+    <div class="viewer-bar">
+        <button class="v-btn" id="vBack" type="button">← <span class="lbl">TOOLS</span></button>
+        <div class="v-title" id="vTitle"></div>
+        <button class="v-btn" id="vReload" type="button">↻ <span class="lbl">RELOAD</span></button>
+    </div>
+    <div class="viewer-body">
+        <div class="v-loading" id="vLoading">LOADING…</div>
+        <iframe id="vFrame" title="Tool" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+</div>
+
+<script>
+/* =========================================================
+   নতুন টুল যোগ করতে নিচের লিস্টে একটা নতুন লাইন যোগ করো।
+   icon: mail | search | check | link | image | video | text | code | file
+========================================================= */
+const TOOLS = [
+    {
+        name: "TOP MAIL SHOP",
+        desc: "Read mail inbox & 2FA codes.",
+        url: "https://top-mail-code.vercel.app/",
+        icon: "mail"
+    },
+    {
+        name: "FB ID FINDER",
+        desc: "Convert a Facebook URL to its UID.",
+        url: "https://fb-id-finder.soikatmondal474.workers.dev/",
+        icon: "search"
+    },
+    {
+        name: "LIVE UID CHECK",
+        desc: "Check whether Facebook UIDs are live.",
+        url: "https://dongvanfb.net/check_live_uid/",
+        icon: "check"
+    }
+    // , { name:"NEW TOOL", desc:"Short description", url:"https://example.com/", icon:"link" }
+];
+
+const ICONS = {
+    mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    check:'<path d="M12 3 4 6v6c0 4.5 3.4 7.7 8 9 4.6-1.3 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 10 18.7l1-1"/>',
+    image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 9"/>',
+    video:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    text:'<path d="M5 6h14M12 6v13M9 19h6"/>',
+    code:'<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>',
+    file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'
+};
+
+function esc(v){
+    return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function hostOf(url){
+    try{return new URL(url).host}catch(e){return url}
+}
+
+function slug(t){
+    return (t.id || t.name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+}
+
+const root = document.getElementById("tools");
+
+root.innerHTML = TOOLS.length
+    ? TOOLS.map(t => `
+        <a class="tool" href="#${esc(slug(t))}">
+            <div class="tool-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.icon] || ICONS.link}</svg>
+            </div>
+            <div>
+                <div class="tool-name">${esc(t.name)}</div>
+                <div class="tool-desc">${esc(t.desc || "")}</div>
+            </div>
+            <div class="tool-foot">
+                <span class="tool-host">OPEN HERE</span>
+                <span class="tool-arrow" aria-hidden="true">→</span>
+            </div>
+        </a>`).join("")
+    : '<div class="empty">No tools yet.</div>';
+
+/* ================= IN-SITE VIEWER ================= */
+const viewer  = document.getElementById("viewer");
+const vFrame  = document.getElementById("vFrame");
+const vTitle  = document.getElementById("vTitle");
+const vLoad   = document.getElementById("vLoading");
+let current   = null;
+
+vFrame.addEventListener("load", () => { vLoad.style.display = "none"; });
+
+function openTool(tool){
+    if(current === tool) return;
+    current = tool;
+    vTitle.textContent = tool.name;
+    vLoad.style.display = "flex";
+    vFrame.src = tool.url;
+    viewer.classList.add("open");
+    document.body.style.overflow = "hidden";
+}
+
+function closeTool(){
+    if(!current) return;
+    current = null;
+    viewer.classList.remove("open");
+    vFrame.src = "about:blank";
+    document.body.style.overflow = "";
+}
+
+/* সবসময় TOOLS লিস্টে ফেরে (ব্রাউজার হিস্ট্রি ব্যবহার করে না) */
+function goToList(){
+    closeTool();
+    history.replaceState(null, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
+}
+
+function route(){
+    const id = decodeURIComponent(location.hash.slice(1));
+    const tool = TOOLS.find(t => slug(t) === id);
+    tool ? openTool(tool) : closeTool();
+}
+
+document.getElementById("vBack").addEventListener("click", goToList);
+document.getElementById("vReload").addEventListener("click", () => {
+    if(!current) return;
+    vLoad.style.display = "flex";
+    vFrame.src = current.url;
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && current) goToList(); });
+window.addEventListener("hashchange", route);
+route();
+</script>
+
+</body>
+</html>
