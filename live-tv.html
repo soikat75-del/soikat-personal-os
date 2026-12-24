@@ -3065,12 +3065,12 @@ const LIVE_SPORTS_SITES = [
 })();</script>
 <!--
 =========================================================
-AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> OTTPL -> Combined -> XT BDIX)
+AUTO STREAM URL UPDATE (Ayna OTT -> Jago BD -> Test -> OTTPL -> Combined -> XT BDIX -> Toffee -> Web Test)
 ---------------------------------------------------------
 * শুধু নির্ধারিত চ্যানেলগুলোর Stream URL (url) এবং Source (playlist নাম) আপডেট করে।
 * name, category, logo, status, backups — কিছুই বদলায় না; কোনো চ্যানেল মোছা হয় না।
 * প্রতিটা লিংক ব্রাউজারে সত্যিই চালিয়ে দেখা হয় (ভিডিও + অডিও দুটোই থাকতে হবে)।
-* ক্রম: বর্তমান লিংক -> Ayna -> Jago -> Test -> OTTPL -> Combined -> XT BDIX (৬ নম্বর) (বর্তমান লিংক চললে কিছুই বদলায় না)।
+* ক্রম: বর্তমান লিংক -> Ayna -> Jago -> Test -> OTTPL -> Combined -> XT BDIX -> Toffee -> Web Test (বর্তমান লিংক চললে কিছুই বদলায় না)।
 * XT BDIX: চ্যানেলের নাম আলাদা, তাই নিচে XT_NAMES_RAW তালিকায় [সাইটের নাম, [প্লেলিস্টের নাম...]] দেওয়া আছে। অটো-আপডেট নেই এমন চ্যানেলের ম্যানুয়াল মেইন লিংক না ছুঁয়ে Backup-এ XT BDIX লিংক বসে। "offline"/"NO SIGNAL" স্থির ছবির স্ট্রিম বাদ যায়।
 * কোন স্ট্রিম অটো-আপডেটের আওতায় আছে তা ঠিক হয় অবস্থান দেখে: মেইনের Source box এ প্লেলিস্টের নাম (বা লিংকটা কোনো প্লেলিস্টে) থাকলে মেইনে কাজ হয়; না থাকলে ও Backup 1 এ থাকলে Backup 1 এ কাজ হয়। কখনো নতুন Backup তৈরি করা হয় না; logo কখনো ছোঁয়া হয় না।
 * কোনো লিংকই না চললে বর্তমান লিংক ও Source যেমন আছে তেমনই থাকে।
@@ -3095,7 +3095,8 @@ var SOURCES={
   ott:{label:"OTTPL",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/ottpl_sm.m3u"},
   comb:{label:"Combined",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/Combined_Live_TV.m3u"},
   xt:{label:"XT BDIX",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/xt_bdix_by_sm.m3u"},
-  toffee:{label:"Toffee",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/toffee_bd_sm.m3u"}
+  toffee:{label:"Toffee",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/toffee_bd_sm.m3u"},
+  web:{label:"Web Test",url:"https://raw.githubusercontent.com/sm-monirulislam/SM-IPTV/refs/heads/main/web_test.m3u"}
 };
 // বর্তমান লিংক আগে চেক হয়; না চললে এই ক্রমে একটার পর একটা চেক হয়। কোনোটাই না চললে Combined।
 var PRIORITY=["ayna","jago","test","ott"];
@@ -3210,7 +3211,7 @@ function slotOwned(url,source,parsed){return !!(playlistOfUrl(parsed,url)||srcBy
 function slotKey(url,source,parsed){
   var k=srcByLabel(source);if(k)return k;
   var u=String(url||"").trim().replace(/^https?:\/\//i,"");if(!u)return "";
-  var order=["ayna","jago","test","ott","comb","xt","toffee"];
+  var order=["ayna","jago","test","ott","comb","xt","toffee","web"];
   for(var i=0;i<order.length;i++){var pl=parsed[order[i]];if(pl&&pl.urlSet&&pl.urlSet[u])return order[i];}
   return "";
 }
@@ -3235,7 +3236,7 @@ function discoverCfg(ch,parsed){
   if(sk&&parsed[sk])return {siteName:nm,playlistName:nm,source:sk,occurrence:1,discovered:true};
   return null;
 }
-function parseSrc(k,txt){var p=parsePlaylist(txt);if(k==="xt")p.isXt=true;if(k==="toffee")p.isToffee=true;return p;}
+function parseSrc(k,txt){var p=parsePlaylist(txt);if(k==="xt")p.isXt=true;if(k==="toffee")p.isToffee=true;if(k==="web")p.isWeb=true;return p;}
 function parsePlaylist(text){
   text=String(text||"");
   var out={urls:Object.create(null),canon:Object.create(null),mainUrls:Object.create(null),mainName:Object.create(null),urlSet:Object.create(null),stamp:""};
@@ -3280,6 +3281,27 @@ function parsePlaylist(text){
 // অন্য playlist-এ চ্যানেলের সব সম্ভাব্য নামে খোঁজে (হুবহু নাম আগে, তারপর শুধু অক্ষর/সংখ্যা মিলিয়ে)
 // Toffee: যেসব চ্যানেলের নাম সাইটের থেকে আলাদা [সাইটের নাম(ছোট হাতের, চিহ্ন ছাড়া) -> Toffee নাম]
 var TOFFEE_NAMES={sonysportsten1:"Sony Ten Sports 1 HD",sonysportsten2:"Sony Ten Sports 2 HD",sonypix:"Sony PIX HD",sonybbcearth:"Sony BBC Earth HD",zeetv:"Zee TV HD",tv:"&TV HD",dwnews:"DW"};
+// Web Test: শুধু এই প্লেলিস্টের জন্য নাম-মিল [সাইটের নাম(ছোট হাতের, চিহ্ন ছাড়া) -> Web Test নাম]
+var WEB_NAMES={zeebangla:"Zee Bangla HD",colorsbangla:"Colors Bangla HD",jalshamovies:"Jalsha Movies HD",
+  sonymax:"SONY MAX HD - Rs 19.00",stargold:"star gold hd",stargold2:"Star Gold 2 HD",starsports3:"STar Spor 3",
+  sonysportsten3:"TEN 3",ptvsports:"PTV-SPORTS-HD",travelxp:"Travelxp HD",cartoonnetworkhd:"Cartoon Network",
+  aljazeeranews:"Al Jazeera",hbo:"HBO HD"};
+// Web Test থেকে আপাতত বাদ (সাইটে SD/HD দুইটা থাকায় Animal Planet, আর Hum Sitary)
+var WEB_SKIP={animalplanet:1,animalplanethd:1,humsitary:1,humsitarayworld:1};
+function lookupWeb(p,cfg){
+  var site=canon(cfg.siteName),out=[];
+  if(WEB_SKIP[site]||WEB_SKIP[canon(cfg.playlistName)])return out;
+  function add(l){(l||[]).forEach(function(u){if(out.indexOf(u)<0)out.push(u);});}
+  var mapped=SONY_SET_RX.test(site)?"Sony SET HD":WEB_NAMES[site];
+  if(mapped)add(p.urls[norm(mapped)]);
+  if(SONY_SET_RX.test(site))add(lookupSonySet(p));
+  else{
+    var names=[cfg.playlistName,cfg.siteName].concat(cfg.alt||[]),i;
+    for(i=0;i<names.length&&!out.length;i++)add(p.urls[norm(names[i])]);
+    for(i=0;i<names.length&&!out.length;i++)add(p.canon[canon(names[i])]);
+  }
+  return out;
+}
 // Sony Entertainment TV-র সব রকম নাম (Television / TV / HD / SD / Sony TV) একই চ্যানেল
 var SONY_SET_RX=/^(in)?sony(entertain(ment|maint)(television|tv)?(hd|sd)?\d*|tv(set|hd)?)$/;
 function lookupSonySet(p){
@@ -3327,6 +3349,7 @@ function lookupAlias(p,cfg){
   return out;
 }
 function lookupUrls(p,cfg){
+  if(p&&p.isWeb)return lookupWeb(p,cfg);
   var out=lookupOwn(p,cfg).slice();
   lookupAlias(p,cfg).forEach(function(u){if(out.indexOf(u)<0)out.push(u);});
   return out;
@@ -3351,7 +3374,7 @@ function srcByLabel(v){
 }
 function playlistOfUrl(parsed,url){
   var u=String(url||"").trim().replace(/^https?:\/\//i,"");if(!u)return "";
-  var order=["ayna","jago","test","ott","comb","xt","toffee"];
+  var order=["ayna","jago","test","ott","comb","xt","toffee","web"];
   for(var i=0;i<order.length;i++){var pl=parsed[order[i]];if(pl&&pl.urlSet&&pl.urlSet[u])return SOURCES[order[i]].label;}
   return "";
 }
@@ -3374,7 +3397,8 @@ function buildBackupCands(cfg,parsed,curB,mainUrl){
   });
   if(parsed.comb)lookupUrls(parsed.comb,cfg).slice(0,9).forEach(function(u){add(u,"comb",2);});
   if(parsed.xt)lookupUrls(parsed.xt,cfg).slice(0,6).forEach(function(u){add(u,"xt",3);}); // ৬ নম্বর: XT BDIX
-  if(parsed.toffee)lookupUrls(parsed.toffee,cfg).slice(0,2).forEach(function(u){add(u,"toffee",4);}); // সবার শেষে: Toffee
+  if(parsed.toffee)lookupUrls(parsed.toffee,cfg).slice(0,2).forEach(function(u){add(u,"toffee",4);}); // Toffee
+  if(parsed.web)lookupUrls(parsed.web,cfg).slice(0,2).forEach(function(u){add(u,"web",5);}); // সবার শেষে: Web Test
   return c;
 }
 async function fetchPlaylist(url){
@@ -3660,7 +3684,8 @@ function buildCands(cfg,parsed,cur){
   });
   if(parsed.comb)lookupUrls(parsed.comb,cfg).slice(0,9).forEach(function(u){add(u,"comb",2);});
   if(parsed.xt)lookupUrls(parsed.xt,cfg).slice(0,6).forEach(function(u){add(u,"xt",3);}); // ৬ নম্বর: XT BDIX
-  if(parsed.toffee)lookupUrls(parsed.toffee,cfg).slice(0,2).forEach(function(u){add(u,"toffee",4);}); // সবার শেষে: Toffee
+  if(parsed.toffee)lookupUrls(parsed.toffee,cfg).slice(0,2).forEach(function(u){add(u,"toffee",4);}); // Toffee
+  if(parsed.web)lookupUrls(parsed.web,cfg).slice(0,2).forEach(function(u){add(u,"web",5);}); // সবার শেষে: Web Test
   return c;
 }
 async function resolveChannel(p,ctx){
@@ -3687,11 +3712,17 @@ async function resolveChannel(p,ctx){
     var rx=await probeCached(t3[x].url,ctx.force,ctx.cache);
     if(rx.ok)win=t3[x];else{fw[t3[x].url]=rx.why;fails.push("XT BDIX: "+friendly(rx.why));}
   }
-  // সবার শেষে: Toffee
+  // Toffee
   var t4=cands.filter(function(c){return c.tier===4;});
   for(var y=0;y<t4.length&&!win;y++){
     var ry=await probeCached(t4[y].url,ctx.force,ctx.cache);
     if(ry.ok)win=t4[y];else{fw[t4[y].url]=ry.why;fails.push("Toffee: "+friendly(ry.why));}
+  }
+  // সবার শেষে: Web Test
+  var t5=cands.filter(function(c){return c.tier===5;});
+  for(var z=0;z<t5.length&&!win;z++){
+    var rz=await probeCached(t5[z].url,ctx.force,ctx.cache);
+    if(rz.ok)win=t5[z];else{fw[t5[z].url]=rz.why;fails.push("Web Test: "+friendly(rz.why));}
   }
   p.win=win;p.fails=fails;p.failWhy=fw;
 }
@@ -3702,7 +3733,7 @@ function friendly(w){
     .replace(/Stream error: levelLoadTimeOut/g,"Stream list too slow (levelLoadTimeOut)")
     .replace(/Stream error: fragLoadTimeOut/g,"Video data too slow (fragLoadTimeOut)");
 }
-var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined|XT BDIX|Toffee)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined|XT BDIX|Toffee))?$/;
+var LBL_RX=/^(Ayna OTT|Jago BD|Test|OTTPL|Combined|XT BDIX|Toffee|Web Test)(\s*\u2192\s*(Ayna OTT|Jago BD|Test|OTTPL|Combined|XT BDIX|Toffee|Web Test))?$/;
 
 /* ---------- health: LIVE / DEAD / NEED TO FIX ---------- */
 function hKeys(){
