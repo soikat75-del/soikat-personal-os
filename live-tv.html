@@ -4983,25 +4983,43 @@ window.__soikatAutoUrl={eligible:eligible,run:run,parsePlaylist:parsePlaylist,ch
   const popup=document.getElementById("adminLoginPopup"),form=document.getElementById("adminLoginForm");
   const input=document.getElementById("adminLoginPassword"),msg=document.getElementById("adminLoginMessage");
   const submit=document.getElementById("adminLoginSubmit");
-  let attempt=0;
-  function close(){attempt++;popup.hidden=true;input.value="";msg.textContent="";submit.disabled=false;}
-  window.openAdmin=function(){close();popup.hidden=false;input.focus();};
+  let attempt=0,memory={until:0,fails:0,lock:0};
+  // শুধু এই ডিভাইসের জন্য: ২ ঘন্টা লগইন থাকে; ২ বার ভুল হলে ১২ ঘন্টা বন্ধ
+  const KEY="SOIKAT_ADMIN_AUTH",SESSION_MS=2*60*60*1000,LOCK_MS=12*60*60*1000,MAX_FAILS=2;
+  function load(){try{return Object.assign({},memory,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return memory}}
+  function save(v){memory=v;try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
+  function lockText(ms){const m=Math.ceil(ms/60000),h=Math.floor(m/60);return "লগইন বন্ধ আছে। "+(h?h+" ঘন্টা ":"")+(m%60)+" মিনিট পরে চেষ্টা করুন।";}
+  function showLock(){const left=load().lock-Date.now();if(left<=0)return false;msg.textContent=lockText(left);input.value="";input.disabled=submit.disabled=true;return true;}
+  function close(){attempt++;popup.hidden=true;input.value="";msg.textContent="";input.disabled=submit.disabled=false;}
+  window.openAdmin=function(){
+    close();
+    if(load().until>Date.now()){openPanel();return;}
+    popup.hidden=false;
+    if(!showLock())input.focus();
+  };
   document.getElementById("adminLoginClose").addEventListener("click",close);
   document.getElementById("adminLoginCancel").addEventListener("click",close);
   popup.addEventListener("click",e=>{if(e.target===popup)close()});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!popup.hidden)close()});
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    if(!input.value||submit.disabled)return;
+    if(showLock()||!input.value||submit.disabled)return;
     const mine=++attempt;
     submit.disabled=true;msg.textContent="যাচাই করা হচ্ছে…";
     try{
       const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({action:"adminLogin",password:input.value})});
       const data=await res.json();
-      if(mine!==attempt)return; // বন্ধ করে দিলে পুরনো উত্তর বাতিল
-      if(data&&data.ok===true){close();openPanel();return;}
       const err=String((data&&data.error)||"");
-      msg.textContent=err==="WRONG"?"ভুল পাসওয়ার্ড":err==="LOCKED"?"অনেকবার ভুল হয়েছে। ৫ মিনিট পরে চেষ্টা করুন।":err==="NOT_SET"?"Apps Script-এ পাসওয়ার্ড সেট করা হয়নি।":"লগইন করা যায়নি। Apps Script নতুন ভার্সনে Deploy করা হয়েছে কিনা দেখুন।";
+      // বক্স বন্ধ করে দিলেও ভুল চেষ্টা গোনা হবে
+      if(err==="WRONG"){
+        const st=load();st.fails=(st.fails||0)+1;
+        if(st.fails>=MAX_FAILS){st.fails=0;st.lock=Date.now()+LOCK_MS;}
+        save(st);
+      }
+      if(mine!==attempt)return; // বন্ধ করে দিলে পুরনো উত্তর বাতিল
+      if(data&&data.ok===true){save({until:Date.now()+SESSION_MS,fails:0,lock:0});close();openPanel();return;}
+      if(showLock())return;
+      msg.textContent=err==="WRONG"?"ভুল পাসওয়ার্ড। আর ১ বার সুযোগ আছে।":err==="LOCKED"?"সার্ভার সাময়িকভাবে ব্যস্ত। ১০ মিনিট পরে চেষ্টা করুন।":err==="NOT_SET"?"Apps Script-এ পাসওয়ার্ড সেট করা হয়নি।":"লগইন করা যায়নি। Apps Script নতুন ভার্সনে Deploy করা হয়েছে কিনা দেখুন।";
       input.select();
     }catch(err){
       if(mine!==attempt)return;
