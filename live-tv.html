@@ -4968,6 +4968,49 @@ window.__soikatApplyMeta=applyCentralMeta;
 window.__soikatAutoUrl={eligible:eligible,run:run,parsePlaylist:parsePlaylist,channels:AUTO_UPDATE_CHANNELS,buildCands:buildCands,resolveChannel:resolveChannel,setProbe:function(f){probeImpl=f;},SOURCES:SOURCES};
 })();
 </script>
+<div id="adminLoginPopup" class="sleep-timer-popup" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle" hidden>
+  <form class="sleep-timer-card" id="adminLoginForm">
+    <div class="sleep-timer-heading"><strong id="adminLoginTitle">🔒 Admin Login</strong><button type="button" id="adminLoginClose" class="sleep-timer-close" aria-label="Close">×</button></div>
+    <input id="adminLoginPassword" type="password" placeholder="Password" autocomplete="current-password" aria-label="Admin password" style="width:100%;height:44px;margin-top:18px;border:1px solid #31547e;border-radius:9px;background:#071525;color:#e9f0ff;padding:0 12px;font-size:16px;outline:0">
+    <div id="adminLoginMessage" class="sleep-timer-hint" role="status" style="min-height:18px;margin-top:8px;color:#ff9aa2"></div>
+    <div class="sleep-timer-actions"><button type="button" id="adminLoginCancel" class="sleep-timer-secondary">Cancel</button><button type="submit" id="adminLoginSubmit" class="sleep-timer-primary">Login</button></div>
+  </form>
+</div>
+<script>
+/* ===== ADMIN ENTRY PASSWORD (পাসওয়ার্ড যাচাই হয় Apps Script-এ) ===== */
+(function(){
+  const openPanel=window.openAdmin;
+  const popup=document.getElementById("adminLoginPopup"),form=document.getElementById("adminLoginForm");
+  const input=document.getElementById("adminLoginPassword"),msg=document.getElementById("adminLoginMessage");
+  const submit=document.getElementById("adminLoginSubmit");
+  let attempt=0;
+  function close(){attempt++;popup.hidden=true;input.value="";msg.textContent="";submit.disabled=false;}
+  window.openAdmin=function(){close();popup.hidden=false;input.focus();};
+  document.getElementById("adminLoginClose").addEventListener("click",close);
+  document.getElementById("adminLoginCancel").addEventListener("click",close);
+  popup.addEventListener("click",e=>{if(e.target===popup)close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!popup.hidden)close()});
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!input.value||submit.disabled)return;
+    const mine=++attempt;
+    submit.disabled=true;msg.textContent="যাচাই করা হচ্ছে…";
+    try{
+      const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({action:"adminLogin",password:input.value})});
+      const data=await res.json();
+      if(mine!==attempt)return; // বন্ধ করে দিলে পুরনো উত্তর বাতিল
+      if(data&&data.ok===true){close();openPanel();return;}
+      const err=String((data&&data.error)||"");
+      msg.textContent=err==="WRONG"?"ভুল পাসওয়ার্ড":err==="LOCKED"?"অনেকবার ভুল হয়েছে। ৫ মিনিট পরে চেষ্টা করুন।":err==="NOT_SET"?"Apps Script-এ পাসওয়ার্ড সেট করা হয়নি।":"লগইন করা যায়নি। Apps Script নতুন ভার্সনে Deploy করা হয়েছে কিনা দেখুন।";
+      input.select();
+    }catch(err){
+      if(mine!==attempt)return;
+      msg.textContent="সার্ভারে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।";
+    }
+    submit.disabled=false;
+  });
+})();
+</script>
 </body>
 </html>
 
