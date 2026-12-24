@@ -1,0 +1,6 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/live-tv/:channel(\\d+)", "destination": "/live-tv" }
+  ]
+}
