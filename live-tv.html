@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SOIKAT · LIVE TV</title>
 
@@ -1666,7 +1667,7 @@ window.addEventListener("pageshow",()=>{
     }
   }).observe(pm,{childList:true,subtree:true,characterData:true});
 })();
-loadCentralData();
+const centralLoad=loadCentralData();
 
 /* ================= ADMIN PANEL ================= */
 async function openAdmin(){
@@ -5026,6 +5027,32 @@ window.__soikatAutoUrl={eligible:eligible,run:run,parsePlaylist:parsePlaylist,ch
       msg.textContent="সার্ভারে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।";
     }
     submit.disabled=false;
+  });
+})();
+</script>
+<script>
+/* ===== চ্যানেল লিংক: /live-tv/সিরিয়াল (অ্যাডমিন প্যানেলের সিরিয়াল) ===== */
+(function(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const basePath=location.pathname.replace(/\/\d+\/?$/,"").replace(/\.html$/,"").replace(/\/$/,"")||"/live-tv";
+  const wanted=Number((location.pathname.match(/\/(\d+)\/?$/)||[])[1]||0);
+  const play=window.playChannelInPage;
+  // চ্যানেল চালালে অ্যাড্রেস বারে তার সিরিয়াল বসে
+  window.playChannelInPage=function(channel){
+    const r=play.apply(this,arguments);
+    let i=CHANNELS.indexOf(channel);
+    if(i<0)i=CHANNELS.findIndex(c=>channelFavoriteKey(c)===channelFavoriteKey(channel));
+    if(i>=0){try{history.replaceState(history.state,"",basePath+"/"+(i+1))}catch(e){}}
+    return r;
+  };
+  if(!wanted)return;
+  centralLoad.then(()=>{
+    const channel=CHANNELS[wanted-1];
+    if(!channel||isSiteChannel(channel)||currentlyPlayingKey)return;
+    currentlyPlayingKey=channelFavoriteKey(channel);
+    window.__soikatCurrentChannelName=channel.name||"Live TV";
+    window.playChannelInPage(channel);
+    renderChannels();
   });
 })();
 </script>
